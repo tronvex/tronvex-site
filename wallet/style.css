@@ -171,3 +171,56 @@ html[data-theme="dark"] .tx-ic{background:#173a2d}
 .mono-sm{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
 .kv b .net-logo{margin-right:2px}
 .row .net-logo{flex:none}
+/* ===== pixel-faithful old TRONVEX (compact) ===== */
+:root{--bg:#eef5f1;--card:#fff;--ink:#0b2118;--mut:#5f7469;--grn:#079b6d;--grn2:#1fbf8a;--mint:#dff2e9;--dark:#052e21;--line:#e3ede7;--shadow:0 4px 18px rgba(5,46,33,.06)}
+body{background:#eef5f1;max-width:440px;font-size:15px}
+.page{padding-bottom:92px}
+header{padding:14px 14px 10px;gap:8px}
+header .logo-sm,header .avatar{width:42px;height:42px;font-size:16px;border-radius:12px}
+header .avatar{border-radius:50%}
+header b{font-size:16px}header small{font-size:12.5px}
+.iconbtn{width:40px;height:40px}
+.card{margin:12px;padding:16px;border-radius:20px}
+h2{font-size:18px;margin:16px 14px 4px}h3{font-size:15px}
+.balance{margin:2px 12px 0;padding:20px;border-radius:24px;background:linear-gradient(115deg,#03241a 15%,#07402d 70%,#0a5c40)}
+.balance small{font-size:10.5px;letter-spacing:2.6px}
+.balance .amt{font-size:40px;margin-top:8px}.balance .amt span{font-size:18px}
+.eye-btn{top:16px;right:16px;width:38px;height:38px}
+.actions{gap:8px;margin:12px}
+.actions button{padding:13px 2px 11px;border-radius:18px;font-size:13px}
+.actions .ic{width:46px;height:46px;margin-bottom:7px}
+.ticker{margin:0 12px 12px;padding:10px 16px;font-size:12.5px;gap:18px;background:#04150f}
+.grid2{gap:10px;margin:0 12px}.grid2 .card{padding:14px;border-radius:20px}
+.mini-ic{width:40px;height:40px}.mini-top{margin-bottom:9px}
+.mini-card h3{font-size:14px;margin-bottom:5px}.mini-amt{font-size:19px}
+.sec-head{margin:16px 14px 4px}.view-all{padding:7px 13px;font-size:12.5px}
+.row{padding:11px 0;gap:10px}
+nav{max-width:440px;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{font-size:11.5px;padding:4px 0 3px}
+.nav-ic{width:48px;height:27px}
+input,select,textarea{padding:12px 13px;border-radius:13px;font-size:15px}
+label{margin:12px 0 5px;font-size:12.5px}
+.btn{padding:13px;font-size:15px;margin-top:14px}
+.btn2{background:#e6f1eb}
+.chips button{padding:8px 14px;font-size:13px}
+.net{gap:7px}.net-btn{padding:10px 8px!important;border-radius:13px}
+.bigamt{font-size:32px}
+.addr{font-size:15.5px;padding:14px;background:#e9f4ee}
+.ord-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ord-btns .btn{margin-top:12px}
+.adm-grid{gap:8px;margin:12px}
+.adm-grid button{padding:13px 1px 10px;border-radius:16px;font-size:11.5px;gap:6px}
+.freeze-open{width:calc(100% - 24px);margin:0 12px 12px;padding:15px;border-radius:18px;font-size:15px}
+.menu-card{padding:6px 16px}
+.menu-row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;border-bottom:1px solid var(--line);text-align:left;font-weight:700;font-size:14.5px}
+.menu-row:last-child{border:0}
+.menu-ic{width:38px;height:38px;border-radius:50%;background:var(--mint);color:var(--grn);display:grid;place-items:center;flex:none}
+.menu-row .grow{flex:1}.menu-row small{display:block;color:var(--mut);font-weight:600;font-size:12px;margin-top:1px}
+.menu-row .chev{font-size:20px}
+.avatar-lg{width:54px;height:54px;font-size:22px}
+.auth{padding:20px 16px}
+.brand .logo{width:54px;height:54px;font-size:30px}
+.auth h1{font-size:28px}
+.tabs button{padding:10px}
+.plan{padding:13px;border-radius:16px;margin:8px 0}
+.sheet{max-width:440px;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}

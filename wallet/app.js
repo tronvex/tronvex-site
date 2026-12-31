@@ -338,8 +338,8 @@ function showOrder(o){
     <button class="btn btn2" id="ord-qr-btn">Show QR code</button><div id="qr" style="display:none"></div>
     <p class="center" style="color:var(--amber);margin-top:10px">Send only USDT (${esc(o.network)}) — exact amount only.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-    <button class="btn btn2" id="ord-check">Check now</button>
-    <button class="btn btnred" id="ord-cancel">Cancel order</button></div></div>`;
+    <div class="ord-btns"><button class="btn btn2" id="ord-check">Check now</button>
+    <button class="btn btnred" id="ord-cancel">Cancel order</button></div></div></div>`;
   $('#ord-copyamt').onclick=()=>copy(trimAmt(o.exact_amount),'Amount');
   $('#ord-copyaddr').onclick=()=>copy(addr,'Address');
   let qrShown=false;
@@ -512,7 +512,15 @@ async function profileView(){
     <div class="grow"><b style="font-size:18px">${esc(profile.name||'User')}</b>
     <small class="mut" style="display:block">UID ${esc(profile.uid)}${since?' · Member since '+since:''}</small></div>
     <button class="link" id="p-copyuid">Copy UID</button></div>
-  <div class="card"><h3>Account overview</h3>
+  <div class="card menu-card">
+    <button class="menu-row" data-scroll="overview"><span class="menu-ic">${icon('overview',19)}</span><span class="grow">Account overview<small>Balance, available, locked</small></span><span class="chev">›</span></button>
+    <button class="menu-row" data-scroll="referral"><span class="menu-ic">${icon('users',19)}</span><span class="grow">Referral invite<small>Earn 3 USDT per friend</small></span><span class="chev">›</span></button>
+    <button class="menu-row" data-scroll="promo"><span class="menu-ic">${icon('ticket',19)}</span><span class="grow">Promo code<small>Redeem a reward code</small></span><span class="chev">›</span></button>
+    <button class="menu-row" data-scroll="saved"><span class="menu-ic">${icon('pin',19)}</span><span class="grow">Saved addresses<small>Withdrawal addresses</small></span><span class="chev">›</span></button>
+    <button class="menu-row" data-scroll="security"><span class="menu-ic">${icon('key',19)}</span><span class="grow">Security<small>Password and devices</small></span><span class="chev">›</span></button>
+    <button class="menu-row" id="p-support-row"><span class="menu-ic">${icon('support',19)}</span><span class="grow">Support center<small>Tickets and help</small></span><span class="chev">›</span></button>
+  </div>
+  <div class="card" id="sec-overview"><h3>Account overview</h3>
     <div class="kv"><span>Balance</span><b>${fmt(profile.balance)} USDT</b></div>
     <div class="kv"><span>Available</span><b>${fmt(profile.balance)} USDT</b></div>
     <div class="kv"><span>Locked bonus</span><b>${fmt(profile.promo_locked)} USDT</b></div>
@@ -525,16 +533,16 @@ async function profileView(){
     <button class="btn btn2" id="p-save">Save name</button><div id="p-save-msg"></div>
     <div class="kv" style="margin-top:8px"><span>Theme</span>
     <button class="link" id="p-theme">${theme==='dark'?'Dark':'Light'} — tap to switch</button></div></div>
-  <div class="card"><h3>Referral</h3>
+  <div class="card" id="sec-referral"><h3>Referral</h3>
     <p class="mut">Earn 3 USDT when your invited friend makes a first deposit of at least 5 USDT.</p>
     <label>Your invite code</label><input readonly value="${esc(profile.referral_code||'')}">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
     <button class="btn btn2" id="p-copyref">Copy invite link</button>
     <button class="btn btn2" id="p-share">Share invite</button></div></div>
-  <div class="card" data-sec="promo"><h3>Promo code</h3>
+  <div class="card" data-sec="promo" id="sec-promo"><h3>Promo code</h3>
     <input id="p-promo" placeholder="Enter promo code">
     <button class="btn btn2" id="p-redeem">Redeem</button><div id="p-msg"></div></div>
-  <div class="card"><h3>Saved withdrawal addresses</h3>
+  <div class="card" id="sec-saved"><h3>Saved withdrawal addresses</h3>
     ${(saved||[]).map(s=>`<div class="row">${netLogo(s.network,30)}<div class="grow"><b>${esc(s.label||s.network)}</b><br>
       <small class="mut">${esc(s.network)} · ${esc(maskAddr(s.address))}</small></div>
       <button class="link" data-del="${s.id}">Remove</button></div>`).join('')||'<p class="mut">None saved.</p>'}
@@ -542,7 +550,7 @@ async function profileView(){
     <label>Network</label><select id="sa-net"><option>TRC20</option><option>BEP20</option><option>ERC20</option></select>
     <label>Address</label><input id="sa-addr">
     <button class="btn btn2" id="sa-add">Save address</button></div>
-  <div class="card"><h3>Security</h3>
+  <div class="card" id="sec-security"><h3>Security</h3>
     <label>New password</label><div class="pw-wrap"><input id="p-newpass" type="password" placeholder="New password">
     <button type="button" class="pw-eye" data-pw="p-newpass" aria-label="Show password"></button></div>
     <button class="btn btn2" id="p-changepass">Change password</button><div id="p-pass-msg"></div>
@@ -562,6 +570,10 @@ async function profileView(){
     btn.onclick=()=>{const inp=document.getElementById(btn.dataset.pw);const show=inp.type==='password';
       inp.type=show?'text':'password';btn.innerHTML=icon(show?'eyeOff':'eye',20);};});
   $('#p-copyuid').onclick=()=>copy(profile.uid,'UID');
+  document.querySelectorAll('[data-scroll]').forEach(b=>b.onclick=()=>{
+    const el=document.getElementById('sec-'+b.dataset.scroll);
+    if(el)el.scrollIntoView({behavior:'smooth',block:'start'});});
+  $('#p-support-row').onclick=()=>go('support');
   $('#p-save').onclick=async()=>{const name=$('#p-name').value.trim();if(!name)return;
     const{error}=await sb.from('profiles').update({name}).eq('id',me.id);
     $('#p-save-msg').innerHTML=error?'<p class="err">'+esc(error.message)+'</p>':'<p class="ok">Saved.</p>';
