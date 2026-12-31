@@ -59,7 +59,7 @@ alert:'<path d="M12 3L2 20h20z"/><path d="M12 10v4M12 17.5v.01"/>',
 support:'<path d="M4 13a8 8 0 0116 0"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M19 19a3 3 0 01-3 3h-3"/>',
 mega:'<path d="M3 11v3l4 1 11 5V5L7 10z"/><path d="M7 15v4a2 2 0 004 0v-2"/>',
 key:'<circle cx="8" cy="15" r="5"/><path d="M12 11l9-9M17 6l3 3M14 9l2 2"/>',
-pin:'<path d="M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+location:'<path d="M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
 list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
 adjust:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c.5-1 4.5-1 5 .5.4 1.2-1 1.8-2.5 2s-2.8.8-2.4 2c.5 1.5 4.6 1.4 5.2-.2"/>',
 freeze:'<path d="M12 2v20M4 6l16 12M20 6L4 18M12 2l-2 3M12 2l2 3M12 22l-2-3M12 22l2-3"/>',
@@ -289,21 +289,21 @@ async function depositView(){
   const{data:recent}=await sb.from('deposit_orders').select('*').eq('user_id',me.id)
     .order('created_at',{ascending:false}).limit(6);
   const open=(recent||[]).find(o=>o.status==='pending'&&new Date(o.expires_at)>new Date());
-  shell(`<h2>Deposit USDT</h2><div class="card">
+  shell(`<h2>Deposit</h2>${open?'<div id="dep-order"></div>':`<div class="card">
     <label>Network</label><div class="net" id="dep-net">
     ${['TRC20','BEP20','ERC20'].map(n=>netBtn(n,n===depNet)).join('')}</div>
     <label>Amount (USDT)</label><input id="dep-amt" type="number" min="5" step="any" placeholder="Minimum deposit: 5 USDT">
     <div class="chips">${[5,10,20,50,100].map(a=>`<button data-amt="${a}">${a}</button>`).join('')}</div><button class="btn" id="dep-go">Continue</button><div id="dep-msg"></div></div>
-    <div id="dep-order"></div>
+    <div id="dep-order"></div>`}
     <h2>Recent deposits</h2><div class="card">
     ${(recent||[]).length?recent.map(o=>`<div class="row dep-row">${netLogo(o.network,38)}<div class="grow"> <b>${trimAmt(o.exact_amount)} USDT</b> ${esc(o.network)}<br>
       <small class="mut">${new Date(o.created_at).toLocaleString()}</small></div>${chip(displayStatus(o))}</div>`).join('')
       :'<p class="mut">No deposits yet.</p>'}</div>`);
+  if(open){showOrder(open);return;}
   document.querySelectorAll('#dep-net button').forEach(b=>b.onclick=()=>{
     depNet=b.dataset.n;document.querySelectorAll('#dep-net button').forEach(x=>x.classList.toggle('on',x===b));});
   document.querySelectorAll('[data-amt]').forEach(b=>b.onclick=()=>{$('#dep-amt').value=b.dataset.amt;});
   $('#dep-go').onclick=createOrder;
-  if(open)showOrder(open);
 }
 function displayStatus(o){
   if(o.status==='pending'&&new Date(o.expires_at)<=new Date())return 'expired';
@@ -320,9 +320,9 @@ async function createOrder(){
       user_id:me.id,uid:profile.uid,network:depNet,base_amount:base,exact_amount:exact,
       status:'pending',expires_at:new Date(Date.now()+19*60000).toISOString()})
       .select().single();
-    if(!error){btn.disabled=false;btn.textContent='Continue';showOrder(data);
+    if(!error){btn.disabled=false;btn.textContent='Continue';
       toast('Deposit order created','Send exactly '+trimAmt(exact)+' USDT ('+depNet+') within 19 minutes.');
-      return;}
+      depositView();return;}
     if(error.code!=='23505'){msg.innerHTML='<p class="err">'+esc(error.message)+'</p>';break;}
   }
   btn.disabled=false;btn.textContent='Continue';
@@ -523,9 +523,13 @@ async function profileView(){
     <button class="menu-row" data-scroll="overview"><span class="menu-ic">${icon('overview',19)}</span><span class="grow">Account overview<small>Balance, available, locked</small></span><span class="chev">›</span></button>
     <button class="menu-row" data-scroll="referral"><span class="menu-ic">${icon('users',19)}</span><span class="grow">Referral invite<small>Earn 3 USDT per friend</small></span><span class="chev">›</span></button>
     <button class="menu-row" data-scroll="promo"><span class="menu-ic">${icon('ticket',19)}</span><span class="grow">Promo code<small>Redeem a reward code</small></span><span class="chev">›</span></button>
-    <button class="menu-row" data-scroll="saved"><span class="menu-ic">${icon('pin',19)}</span><span class="grow">Saved addresses<small>Withdrawal addresses</small></span><span class="chev">›</span></button>
+    <button class="menu-row" data-scroll="saved"><span class="menu-ic">${icon('location',19)}</span><span class="grow">Saved addresses<small>Withdrawal addresses</small></span><span class="chev">›</span></button>
     <button class="menu-row" data-scroll="security"><span class="menu-ic">${icon('key',19)}</span><span class="grow">Security<small>Password and devices</small></span><span class="chev">›</span></button>
     <button class="menu-row" id="p-support-row"><span class="menu-ic">${icon('support',19)}</span><span class="grow">Support center<small>Tickets and help</small></span><span class="chev">›</span></button>
+    <button class="menu-row" id="p-terms"><span class="menu-ic">${icon('list',19)}</span><span class="grow">Terms of Service<small>Rules and risks</small></span><span class="chev">›</span></button>
+    <button class="menu-row" id="p-privacy"><span class="menu-ic">${icon('admin',19)}</span><span class="grow">Privacy Policy<small>Your data</small></span><span class="chev">›</span></button>
+    ${isAdmin()?`<button class="menu-row" id="p-admin"><span class="menu-ic">${icon('admin',19)}</span><span class="grow">Admin Center<small>Owner only</small></span><span class="chev">›</span></button>`:''}
+    <button class="menu-row menu-danger" id="p-logout"><span class="menu-ic">${icon('up',19)}</span><span class="grow">Log out<small>Sign out of this device</small></span><span class="chev">›</span></button>
   </div>
   <div class="card" id="sec-overview"><h3>Account overview</h3>
     <div class="kv"><span>Balance</span><b>${fmt(profile.balance)} USDT</b></div>
@@ -565,14 +569,7 @@ async function profileView(){
     <div class="kv" style="margin-top:10px"><span>Current session</span><b>${esc(navigator.userAgent.includes('Android')?'Android':'This device')}</b></div>
     <p class="mut">Login history is kept by Supabase Auth for your account.</p>
     <button class="btn btn2" id="p-logout-others">Log out other devices</button></div>
-  <div class="card">
-    <button class="btn btn2" id="p-support">Support center</button>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-    <button class="btn btn2" id="p-terms">Terms</button>
-    <button class="btn btn2" id="p-privacy">Privacy</button></div>
-    ${isAdmin()?'<button class="btn" id="p-admin">Admin Center</button>':''}
-    <button class="btn btnred" id="p-logout">Log out</button>
-    <p class="mut" style="margin-top:12px">TRONVEX is a ledger service. Never enter a private key or seed phrase here.</p></div>`);
+  <p class="mut center" style="margin:4px 18px 16px">TRONVEX is a ledger service. Never enter a private key or seed phrase here.</p>`);
   document.querySelectorAll('.pw-eye').forEach(btn=>{btn.innerHTML=icon('eye',20);
     btn.onclick=()=>{const inp=document.getElementById(btn.dataset.pw);const show=inp.type==='password';
       inp.type=show?'text':'password';btn.innerHTML=icon(show?'eyeOff':'eye',20);};});
@@ -603,7 +600,6 @@ async function profileView(){
     if(error)toast('Error',error.message);else{toast('Saved','Valid '+net+' address saved.');profileView();}};
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     await sb.from('saved_addresses').delete().eq('id',b.dataset.del);profileView();});
-  $('#p-support').onclick=()=>go('support');
   $('#p-terms').onclick=()=>legalModal('Terms of Service','Deposits use exact amounts within 19 minutes and credit automatically when the exact amount arrives. Minimum deposit 5 USDT, no deposit or withdrawal fees. Withdrawals are processed manually. Investment, bonus, referral and promo rewards carry risk and are not guaranteed. Never enter a private key or seed phrase.');
   $('#p-privacy').onclick=()=>legalModal('Privacy Policy','TRONVEX stores your account email, User ID, balances and transaction history to operate your wallet. We do not sell your personal data.');
   $('#p-changepass').onclick=async()=>{const pw=$('#p-newpass').value;
@@ -746,7 +742,7 @@ async function adminView(){
       :'<p class="mut">No audit entries yet.</p>';},()=>{});
   const MENU=[['overview','overview','Overview'],['users','users','Users'],['deposits','down','Deposits'],
    ['withdrawals','up','Withdrawals'],['issues','alert','Issues'],['support','support','Support'],
-   ['announce','mega','Announce'],['resets','key','Resets'],['addresses','pin','Addresses'],
+   ['announce','mega','Announce'],['resets','key','Resets'],['addresses','location','Addresses'],
    ['audit','list','Audit log'],['adjust','adjust','Adjust'],['freeze','freeze','Freeze'],
    ['settings','gear','Settings'],['promo','ticket','Promo']];
   const badges={withdrawals:pendingW.length,support:(tickets||[]).filter(t=>t.status==='open').length,

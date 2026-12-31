@@ -287,3 +287,4 @@ html[data-theme="dark"] .addr{background:#173a2d}
 html[data-theme="dark"] .addr-copy{background:var(--card)}
 html[data-theme="dark"] .ord-cd{background:#173a2d;color:var(--ink)}
 @media (max-width:370px){.addr-masked{font-size:14.5px}.ord-amt{font-size:31px}.ord-status b{font-size:13.5px}}
+.menu-danger{color:#c63a2e}.menu-danger .menu-ic{background:#fdecea;color:#c63a2e}.menu-danger small{color:#c98a84}
