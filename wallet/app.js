@@ -23,12 +23,15 @@ async function copy(txt,label){try{await navigator.clipboard.writeText(txt);
 function maskAddr(a){return a.length>24?a.slice(0,9)+'*******'+a.slice(-14):a;}
 function chip(s){return '<span class="chip '+esc(s)+'">'+esc(String(s).toUpperCase())+'</span>';}
 const NET_META={TRC20:{label:'TRC20',sub:'Tron',color:'#eb0029'},BEP20:{label:'BEP20',sub:'BNB Chain',color:'#f0b90b'},ERC20:{label:'ERC20',sub:'Ethereum',color:'#627eea'}};
-function netLogo(n,sz){sz=sz||26;const c=(NET_META[n]||{}).color||'#079b6d';
- const shape=n==='TRC20'?'<path d="M12 2l9 4-6 16-3-7-3 7L3 6z" fill="#fff"/><path d="M12 2l3 13-3 7z" fill="rgba(0,0,0,.18)"/>'
- :n==='BEP20'?'<path d="M12 3l3 3-3 3-3-3zM5 10l3 3-3 3-3-3zM19 10l3 3-3 3-3-3zM12 15l3 3-3 3-3-3zM12 10.2L13.8 12 12 13.8 10.2 12z" fill="#fff"/>'
- :'<path d="M12 2l6 10-6 3-6-3z" fill="#fff"/><path d="M12 17l6-3-6 8-6-8z" fill="rgba(255,255,255,.75)"/>';
- return `<span class="net-logo" style="background:${c};width:${sz}px;height:${sz}px" aria-hidden="true"><svg width="${sz*0.72}" height="${sz*0.72}" viewBox="0 0 24 24">${shape}</svg></span>`;}
-function netBtn(n,on){return `<button data-n="${n}" class="net-btn ${on?'on':''}">${netLogo(n,30)}<span><b>${n}</b><small>${NET_META[n].sub}</small></span></button>`;}
+function netLogo(n,sz){sz=sz||36;
+ const bg=n==='TRC20'?'#eb0029':n==='BEP20'?'#14181d':'#627eea';
+ const shape=n==='TRC20'
+  ?'<path d="M8 9l32 5.5L25 41l-5.2-16.8z" fill="#fff"/><path d="M8 9l11.8 15.2L40 14.5 25 41l-5.2-16.8z" fill="rgba(0,0,0,.14)"/><path d="M19.8 24.2L25 41l-5.2-16.8z" fill="rgba(255,255,255,.55)"/>'
+  :n==='BEP20'
+  ?'<g fill="#f0b90b"><path d="M24 5l6.5 6.5L24 18l-6.5-6.5z"/><path d="M10.5 18.5L17 24l-6.5 6.5L4 24z"/><path d="M37.5 18.5L44 24l-6.5 6.5L31 24z"/><path d="M24 30l6.5 6.5L24 43l-6.5-6.5z"/><path d="M24 20.2L27.8 24 24 27.8 20.2 24z"/></g>'
+  :'<path d="M24 4l11 20.5L24 31 13 24.5z" fill="#fff"/><path d="M24 4v27l11-6.5z" fill="rgba(0,0,0,.18)"/><path d="M13 27.5L24 34l11-6.5L24 44z" fill="rgba(255,255,255,.78)"/><path d="M24 34v10l11-16.5z" fill="rgba(0,0,0,.14)"/>';
+ return `<span class="net-logo net-${n.toLowerCase()}" style="background:${bg};width:${sz}px;height:${sz}px" title="${n}" aria-hidden="true"><svg width="${Math.round(sz*0.82)}" height="${Math.round(sz*0.82)}" viewBox="0 0 48 48">${shape}</svg></span>`;}
+function netBtn(n,on){return `<button data-n="${n}" class="net-btn ${on?'on':''}">${netLogo(n,40)}<span><b>${n}</b><small>${NET_META[n].sub}</small></span></button>`;}
 function legalModal(t,b){const m=document.createElement('div');m.className='modal';
  m.innerHTML=`<div class="sheet"><h3>${t}</h3><p class="mut">${b}</p><button class="btn" id="legal-ok">Done</button></div>`;
  document.body.appendChild(m);m.querySelector('#legal-ok').onclick=()=>m.remove();}
@@ -249,29 +252,32 @@ const TX_NAMES={deposit:'Deposit',withdrawal:'Withdrawal',transfer_in:'Transfer 
  bonus:'Daily bonus',referral:'Referral reward',promo:'Promo code',adjustment:'Balance adjustment'};
 let txCache={};
 function txRow(t){txCache[t.id]=t;const pos=Number(t.amount)>=0;
- return `<button class="row tx-row" data-tx="${t.id}"><span class="tx-ic ${pos?'pos':''}">${t.network?netLogo(t.network,34):icon(pos?'down':'up',19)}</span>
- <span class="grow" style="text-align:left"><b>${esc(TX_NAMES[t.type]||t.type)}</b><br>
+ return `<button class="row tx-row" data-tx="${t.id}" aria-label="View receipt">
+ ${t.network?netLogo(t.network,40):`<span class="tx-ic ${pos?'pos':'neg'}">${icon(pos?'down':'up',19)}</span>`}
+ <span class="grow tx-main"><b>${esc(TX_NAMES[t.type]||t.type)}</b>
  <small class="mut">${new Date(t.created_at).toLocaleString()}${t.network?' · '+esc(t.network):''}</small></span>
- <span style="text-align:right"><b style="color:${pos?'var(--grn)':'var(--ink)'}">${pos?'+':''}${fmt(t.amount)}</b><br>
- <small class="mut">${esc(String(t.status||'').toUpperCase())}</small></span></button>`;}
+ <span class="tx-right"><b class="${pos?'amt-pos':'amt-neg'}">${pos?'+':'−'}${fmt(Math.abs(t.amount))}</b>
+ ${chip(t.status||'completed')}</span><span class="chev tx-chev">›</span></button>`;}
 function wireTxRows(root){(root||document).querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>receipt(txCache[b.dataset.tx]));}
 function receipt(t){if(!t)return;const pos=Number(t.amount)>=0;
  const ref=t.reference||('TX-'+String(t.id).slice(0,8).toUpperCase());
- const lines=['TRONVEX Receipt',TX_NAMES[t.type]||t.type,(pos?'+':'')+fmt(t.amount)+' USDT','Status: '+t.status,'Reference: '+ref,'UID: '+(profile?.uid||''),'Date: '+new Date(t.created_at).toLocaleString(),t.network?'Network: '+t.network:'',t.txid?'TxID: '+t.txid:''].filter(Boolean).join('\n');
- const m=document.createElement('div');m.className='modal';
- m.innerHTML=`<div class="sheet receipt"><div class="logo logo-sm" style="margin:0 auto 8px">T</div>
- <div class="center"><b style="letter-spacing:2px">TRONVEX</b><p class="mut">${esc(TX_NAMES[t.type]||t.type)} · ${esc(String(t.status||'').toUpperCase())}</p>
- <div class="bigamt">${pos?'+':''}${fmt(t.amount)} <span style="font-size:15px;color:var(--grn)">USDT</span></div></div>
+ const lines=['TRONVEX Receipt',TX_NAMES[t.type]||t.type,(pos?'+':'-')+fmt(Math.abs(t.amount))+' USDT','Status: '+t.status,'Reference: '+ref,'UID: '+(profile?.uid||''),'Date: '+new Date(t.created_at).toLocaleString(),t.network?'Network: '+t.network:'',t.txid?'TxID: '+t.txid:'','Total: '+fmt(Math.abs(t.amount))+' USDT'].filter(Boolean).join('\n');
+ const m=document.createElement('div');m.className='modal modal-center';
+ m.innerHTML=`<div class="sheet receipt">
+ <div class="rc-head"><div class="logo logo-sm">T</div><div class="grow"><b>TRONVEX</b><small>${esc(TX_NAMES[t.type]||t.type)}</small></div>${chip(t.status||'completed')}</div>
+ <div class="rc-amt ${pos?'amt-pos':'amt-neg'}">${pos?'+':'−'}${fmt(Math.abs(t.amount))} <span>USDT</span></div>
+ <div class="rc-rows">
  <div class="kv"><span>Reference</span><b>${esc(ref)}</b></div>
  <div class="kv"><span>UID</span><b>${esc(profile?.uid||'')}</b></div>
  <div class="kv"><span>Date</span><b>${new Date(t.created_at).toLocaleString()}</b></div>
- ${t.network?`<div class="kv"><span>Network</span><b>${netLogo(t.network,20)} ${esc(t.network)}</b></div>`:''}
+ ${t.network?`<div class="kv"><span>Network</span><b class="rc-net">${netLogo(t.network,24)} ${esc(t.network)}</b></div>`:''}
  ${t.txid?`<div class="kv"><span>TxID</span><b class="mono-sm">${esc(maskAddr(t.txid))}</b></div>`:''}
- <div class="kv"><span>Total</span><b>${fmt(Math.abs(t.amount))} USDT</b></div>
- <button class="btn btn2" id="rc-copy">Copy receipt</button>
- <button class="btn btn2" id="rc-dl">Download</button>
+ <div class="kv rc-total"><span>Total</span><b>${fmt(Math.abs(t.amount))} USDT</b></div></div>
+ <div class="rc-btns"><button class="btn btn2" id="rc-copy">Copy receipt</button>
+ <button class="btn btn2" id="rc-dl">Download</button></div>
  <button class="btn" id="rc-done">Done</button></div>`;
  document.body.appendChild(m);
+ m.onclick=e=>{if(e.target===m)m.remove();};
  m.querySelector('#rc-copy').onclick=()=>copy(lines,'Receipt');
  m.querySelector('#rc-dl').onclick=()=>{const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([lines],{type:'text/plain'}));a.download=ref+'.txt';a.click();};
@@ -290,7 +296,7 @@ async function depositView(){
     <div class="chips">${[5,10,20,50,100].map(a=>`<button data-amt="${a}">${a}</button>`).join('')}</div><button class="btn" id="dep-go">Continue</button><div id="dep-msg"></div></div>
     <div id="dep-order"></div>
     <h2>Recent deposits</h2><div class="card">
-    ${(recent||[]).length?recent.map(o=>`<div class="row"><div class="grow">${netLogo(o.network,24)} <b>${trimAmt(o.exact_amount)} USDT</b> ${esc(o.network)}<br>
+    ${(recent||[]).length?recent.map(o=>`<div class="row dep-row">${netLogo(o.network,38)}<div class="grow"> <b>${trimAmt(o.exact_amount)} USDT</b> ${esc(o.network)}<br>
       <small class="mut">${new Date(o.created_at).toLocaleString()}</small></div>${chip(displayStatus(o))}</div>`).join('')
       :'<p class="mut">No deposits yet.</p>'}</div>`);
   document.querySelectorAll('#dep-net button').forEach(b=>b.onclick=()=>{
@@ -324,27 +330,28 @@ async function createOrder(){
 function showOrder(o){
   depOrder=o;stopTimers();
   const addr=ADDRESSES[o.network],box=$('#dep-order');if(!box)return;
-  box.innerHTML=`<div class="card">
-    <div class="center"><span class="chip pending" id="ord-chip">PENDING</span>
-    <b> Waiting for transfer</b> <span class="chip" id="ord-cd">19:00</span></div>
+  const masked=maskAddr(addr),mParts=masked.split('*******');
+  box.innerHTML=`<div class="card ord-card">
+    <div class="ord-top">${netLogo(o.network,46)}<div class="grow"><small class="mut">Send exactly · ${esc(o.network)} (${esc(NET_META[o.network].sub)})</small>
+    <div class="ord-amt">${trimAmt(o.exact_amount)} <span>USDT</span></div></div></div>
+    <button class="btn ord-copyamt" id="ord-copyamt">${icon('copy',18)} Copy amount</button>
+    <div class="ord-status"><span class="dot"></span><span class="chip pending" id="ord-chip">PENDING</span>
+    <b>Waiting for transfer</b><span class="chip ord-cd" id="ord-cd">19:00</span></div>
     <div class="bar"><i id="ord-bar" style="width:100%"></i></div>
-    <div class="steps"><b>✓ Order created</b><b>● Pending</b><span>Completed</span></div>
-    <p class="mut center">Credited automatically when the exact amount arrives. If time runs out, the order expires.</p>
-    <div class="bigamt">${trimAmt(o.exact_amount)} <span style="font-size:16px;color:var(--grn)">USDT</span></div>
-    <button class="btn" id="ord-copyamt">Copy amount</button>
-    <label>DEPOSIT ADDRESS (${esc(o.network)})</label>
-    <div class="addr"><b>${esc(maskAddr(addr).split('*******')[0])}</b>*******<b>${esc(maskAddr(addr).split('*******')[1]||'')}</b>
-    <button class="link" id="ord-copyaddr">Copy</button></div>
-    <button class="btn btn2" id="ord-qr-btn">Show QR code</button><div id="qr" style="display:none"></div>
-    <p class="center" style="color:var(--amber);margin-top:10px">Send only USDT (${esc(o.network)}) — exact amount only.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div class="steps"><b>✓ Order created</b><i></i><b class="step-pend">● Pending</b><i></i><span>Completed</span></div>
+    <p class="mut center ord-note">Credited automatically when the exact amount arrives. If time runs out, the order expires.</p>
+    <label class="ord-label">DEPOSIT ADDRESS</label>
+    <div class="addr"><span class="addr-masked"><b>${esc(mParts[0])}</b>*******<b>${esc(mParts[1]||'')}</b></span>
+    <button class="addr-copy" id="ord-copyaddr" aria-label="Copy full address">${icon('copy',19)}</button></div>
+    <button class="btn btn2 ord-qr" id="ord-qr-btn">${icon('qr',19)} Show QR code</button><div id="qr" style="display:none"></div>
+    <p class="ord-warn">Send only USDT (${esc(o.network)}) — exact amount only.</p>
     <div class="ord-btns"><button class="btn btn2" id="ord-check">Check now</button>
-    <button class="btn btnred" id="ord-cancel">Cancel order</button></div></div></div>`;
+    <button class="btn btnred" id="ord-cancel">Cancel order</button></div></div>`;
   $('#ord-copyamt').onclick=()=>copy(trimAmt(o.exact_amount),'Amount');
   $('#ord-copyaddr').onclick=()=>copy(addr,'Address');
   let qrShown=false;
   $('#ord-qr-btn').onclick=()=>{qrShown=!qrShown;const q=$('#qr');
-    q.style.display=qrShown?'grid':'none';$('#ord-qr-btn').textContent=qrShown?'Hide QR code':'Show QR code';
+    q.style.display=qrShown?'grid':'none';$('#ord-qr-btn').innerHTML=icon('qr',19)+(qrShown?' Hide QR code':' Show QR code');
     if(qrShown&&!q.innerHTML&&window.QRCode)new QRCode(q,{text:addr,width:190,height:190});};
   $('#ord-check').onclick=()=>pollOrder(true);
   $('#ord-cancel').onclick=async()=>{
@@ -543,7 +550,7 @@ async function profileView(){
     <input id="p-promo" placeholder="Enter promo code">
     <button class="btn btn2" id="p-redeem">Redeem</button><div id="p-msg"></div></div>
   <div class="card" id="sec-saved"><h3>Saved withdrawal addresses</h3>
-    ${(saved||[]).map(s=>`<div class="row">${netLogo(s.network,30)}<div class="grow"><b>${esc(s.label||s.network)}</b><br>
+    ${(saved||[]).map(s=>`<div class="row">${netLogo(s.network,36)}<div class="grow"><b>${esc(s.label||s.network)}</b><br>
       <small class="mut">${esc(s.network)} · ${esc(maskAddr(s.address))}</small></div>
       <button class="link" data-del="${s.id}">Remove</button></div>`).join('')||'<p class="mut">None saved.</p>'}
     <label>Label</label><input id="sa-label" placeholder="My Bybit">
@@ -682,7 +689,7 @@ async function adminView(){
       <small class="mut">${esc(u.uid)} · ${esc(u.email)}</small></div>
       <b>${fmt(u.balance)} USDT</b></div>`).join('')}</div></div>
   <div class="card" data-sec="withdrawals"><h3>Withdrawals (payout queue)</h3>
-    ${(wds||[]).length?wds.map(w=>`<div class="row"><div class="grow">${netLogo(w.network,24)} <b>${fmt(w.amount)} USDT</b> ${esc(w.network)}<br>
+    ${(wds||[]).length?wds.map(w=>`<div class="row"><div class="grow">${netLogo(w.network,34)} <b>${fmt(w.amount)} USDT</b> ${esc(w.network)}<br>
       <small class="mut">${esc(maskAddr(w.address))} · ${new Date(w.created_at).toLocaleString()}</small></div>
       ${chip(w.status)}
       ${w.status==='processing'?`<button class="link" data-pay="${w.id}">Pay</button>
@@ -690,7 +697,7 @@ async function adminView(){
       :'<p class="mut">No withdrawals.</p>'}</div>
   <div class="card" data-sec="deposits"><h3>Deposits</h3>
     ${(deps||[]).length?deps.slice(0,30).map(d=>`<div class="row"><div class="grow">
-      ${netLogo(d.network,24)} <b>${trimAmt(d.exact_amount)} USDT</b> ${esc(d.network)}<br>
+      ${netLogo(d.network,34)} <b>${trimAmt(d.exact_amount)} USDT</b> ${esc(d.network)}<br>
       <small class="mut">${esc(d.uid)} · ${new Date(d.created_at).toLocaleString()}</small></div>
       ${chip(displayStatus(d))}
       ${d.status!=='completed'?`<button class="link" data-credit="${d.id}">Manual credit</button>`:''}</div>`).join('')
@@ -720,7 +727,7 @@ async function adminView(){
   <div class="card" data-sec="resets"><h3>Resets</h3>
     <p class="mut">Password resets are sent by email from noreply@tronvex.site (Forgot password). No manual codes needed.</p></div>
   <div class="card" data-sec="addresses"><h3>Official deposit addresses</h3>
-    ${Object.entries(ADDRESSES).map(([n,a])=>`<div class="kv"><span>${netLogo(n,22)} ${n}</span><b>${esc(maskAddr(a))}</b></div>`).join('')}
+    ${Object.entries(ADDRESSES).map(([n,a])=>`<div class="kv"><span>${netLogo(n,28)} ${n}</span><b>${esc(maskAddr(a))}</b></div>`).join('')}
     <p class="mut">Shown to every depositor for the selected network.</p></div>
   <div class="card" data-sec="audit"><h3>Audit log</h3><div id="adm-audit"><p class="mut">Loading…</p></div></div>
   <div class="card" data-sec="settings"><h3>Settings</h3>

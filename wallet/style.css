@@ -224,3 +224,66 @@ label{margin:12px 0 5px;font-size:12.5px}
 .tabs button{padding:10px}
 .plan{padding:13px;border-radius:16px;margin:8px 0}
 .sheet{max-width:440px;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+
+/* ===== deposit / history / receipt professional fix ===== */
+.net-logo{box-shadow:0 5px 14px rgba(0,0,0,.20),inset 0 0 0 1px rgba(255,255,255,.18)}
+.net-logo svg{display:block}
+.net-btn{gap:10px;padding:10px 8px!important;border:1.5px solid transparent;transition:.15s}
+.net-btn b{font-size:14.5px}.net-btn small{font-size:11px}
+.net button.on{box-shadow:0 8px 20px rgba(5,46,33,.28)}
+.ord-card{padding:18px 16px 16px}
+.ord-top{display:flex;align-items:center;gap:13px}
+.ord-top small{font-weight:700;letter-spacing:.2px}
+.ord-amt{font-size:36px;font-weight:900;letter-spacing:-.6px;line-height:1.08;margin-top:2px}
+.ord-amt span{font-size:16px;color:var(--grn);letter-spacing:.4px}
+.ord-copyamt{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:13px;padding:13px}
+.ord-status{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:14.5px}
+.ord-status b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ord-status .dot{width:8px;height:8px;border-radius:50%;background:#e8a13a;flex:none;box-shadow:0 0 0 4px rgba(232,161,58,.18);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(232,161,58,.05)}}
+.ord-cd{background:#e7f0ea;color:var(--ink);font-size:12.5px;padding:6px 11px;font-variant-numeric:tabular-nums}
+.ord-card .bar{margin:11px 0 10px;height:7px}
+.steps{gap:8px;font-size:12.5px;margin:8px 0}
+.steps i{flex:1;height:1.5px;background:var(--line);border-radius:2px}
+.steps .step-pend{color:var(--amber)}
+.ord-note{font-size:13px;line-height:1.45}
+.ord-label{letter-spacing:1.6px;font-size:11px;margin:15px 0 7px}
+.addr{display:flex;align-items:center;gap:10px;text-align:left;padding:13px 13px 13px 16px;background:#e9f4ee;border:1px solid var(--line)}
+.addr-masked{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16.5px;font-weight:800;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.addr-masked b{font-weight:900}
+.addr-copy{width:42px;height:42px;border-radius:13px;background:#fff;color:var(--grn);display:grid;place-items:center;flex:none;box-shadow:var(--shadow)}
+.ord-qr{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:11px}
+.ord-warn{text-align:center;color:var(--amber);font-weight:700;font-size:13.5px;margin-top:13px}
+.ord-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ord-btns .btn{margin-top:13px}
+.dep-row b{font-size:15.5px}
+/* history clean rows */
+.tx-row{gap:11px;padding:12px 0}
+.tx-main{display:flex;flex-direction:column;gap:2px;text-align:left;min-width:0}
+.tx-main b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-main small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.tx-right b{font-size:15px;font-variant-numeric:tabular-nums}
+.amt-pos{color:var(--grn)}.amt-neg{color:var(--red)}
+.tx-ic.neg{background:#fdecea;color:var(--red)}
+.tx-chev{font-size:19px;flex:none}
+/* receipt one-screen */
+.modal-center{place-items:center;padding:16px}
+.sheet.receipt{width:100%;max-width:392px;max-height:92dvh;overflow:hidden;border-radius:24px;padding:18px 18px 16px;margin:0}
+.rc-head{display:flex;align-items:center;gap:11px}
+.rc-head .logo-sm{width:42px;height:42px;font-size:22px;border-radius:12px}
+.rc-head b{letter-spacing:2px;font-size:15px;display:block}
+.rc-head small{color:var(--mut);display:block;font-size:12.5px;margin-top:1px}
+.rc-amt{text-align:center;font-size:34px;font-weight:900;letter-spacing:-.5px;margin:14px 0 8px}
+.rc-amt span{font-size:14px;color:var(--grn)}
+.rc-rows{border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);padding:5px 0;margin-bottom:4px}
+.rc-rows .kv{padding:6.5px 0;font-size:13.5px}
+.rc-net{display:inline-flex;align-items:center;gap:6px}
+.rc-total b{font-size:15px}
+.rc-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rc-btns .btn{margin-top:12px;padding:12px 6px;font-size:14px}
+.receipt .btn:last-child{margin-top:10px;padding:13px}
+html[data-theme="dark"] .addr{background:#173a2d}
+html[data-theme="dark"] .addr-copy{background:var(--card)}
+html[data-theme="dark"] .ord-cd{background:#173a2d;color:var(--ink)}
+@media (max-width:370px){.addr-masked{font-size:14.5px}.ord-amt{font-size:31px}.ord-status b{font-size:13.5px}}
