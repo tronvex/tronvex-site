@@ -22,6 +22,16 @@ async function copy(txt,label){try{await navigator.clipboard.writeText(txt);
   toast('Copied',(label||'Text')+' copied.');}catch(e){toast('Copy failed','Long-press to copy manually.');}}
 function maskAddr(a){return a.length>24?a.slice(0,9)+'*******'+a.slice(-14):a;}
 function chip(s){return '<span class="chip '+esc(s)+'">'+esc(String(s).toUpperCase())+'</span>';}
+const NET_META={TRC20:{label:'TRC20',sub:'Tron',color:'#eb0029'},BEP20:{label:'BEP20',sub:'BNB Chain',color:'#f0b90b'},ERC20:{label:'ERC20',sub:'Ethereum',color:'#627eea'}};
+function netLogo(n,sz){sz=sz||26;const c=(NET_META[n]||{}).color||'#079b6d';
+ const shape=n==='TRC20'?'<path d="M12 2l9 4-6 16-3-7-3 7L3 6z" fill="#fff"/><path d="M12 2l3 13-3 7z" fill="rgba(0,0,0,.18)"/>'
+ :n==='BEP20'?'<path d="M12 3l3 3-3 3-3-3zM5 10l3 3-3 3-3-3zM19 10l3 3-3 3-3-3zM12 15l3 3-3 3-3-3zM12 10.2L13.8 12 12 13.8 10.2 12z" fill="#fff"/>'
+ :'<path d="M12 2l6 10-6 3-6-3z" fill="#fff"/><path d="M12 17l6-3-6 8-6-8z" fill="rgba(255,255,255,.75)"/>';
+ return `<span class="net-logo" style="background:${c};width:${sz}px;height:${sz}px" aria-hidden="true"><svg width="${sz*0.72}" height="${sz*0.72}" viewBox="0 0 24 24">${shape}</svg></span>`;}
+function netBtn(n,on){return `<button data-n="${n}" class="net-btn ${on?'on':''}">${netLogo(n,30)}<span><b>${n}</b><small>${NET_META[n].sub}</small></span></button>`;}
+function legalModal(t,b){const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="sheet"><h3>${t}</h3><p class="mut">${b}</p><button class="btn" id="legal-ok">Done</button></div>`;
+ document.body.appendChild(m);m.querySelector('#legal-ok').onclick=()=>m.remove();}
 function stopTimers(){clearInterval(pollTimer);clearInterval(cdTimer);pollTimer=cdTimer=null;}
 const ICONS={
 home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/>',
@@ -218,7 +228,7 @@ async function homeView(){
   <div class="grid2">
     <div class="card mini-card" id="invested-card"><div class="mini-top"><span class="mini-ic">${icon('chart',20)}</span><span class="chev">›</span></div>
       <h3>Invested</h3><b class="mini-amt">${fmt(invested)}</b> <span class="mut">USDT</span>
-      <p class="mut">${(inv||[]).length} active plan(s)</p></div>
+      <p class="mut">${(inv||[]).length} active plan(s)${invested?' · +'+fmt((inv||[]).reduce((s,i)=>s+Number(i.amount)*Number(i.percent||0)/100/7,0))+' USDT/day':''}</p></div>
     <div class="card mini-card" id="bonus-card"><div class="mini-top"><span class="mini-ic gift-ic">${icon('gift',20)}</span><span class="chev">›</span></div>
       <h3>Daily bonus</h3><b class="mini-amt">Ready to claim</b>
       <p class="mut">${profile.bonus_streak||0}-day streak · 7-day rewards</p></div>
@@ -227,22 +237,45 @@ async function homeView(){
   <div class="card">
   ${(tx||[]).length?tx.map(txRow).join(''):'<p class="mut">No transactions yet. Tap Deposit to start.</p>'}
   </div>`);
-  loadTicker();
+  loadTicker();wireTxRows();
   $('#view-all').onclick=()=>go('history');
   const icard=$('#invested-card');if(icard)icard.onclick=()=>go('invest');
   $('#eye').onclick=()=>{hideBal=!hideBal;homeView();};
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   $('#bonus-card').onclick=()=>go('bonus');
 }
-function txRow(t){
-  const names={deposit:'Deposit',withdrawal:'Withdrawal',transfer_in:'Transfer received',
-    transfer_out:'Transfer sent',investment:'Investment',investment_payout:'Investment payout',
-    bonus:'Daily bonus',referral:'Referral reward',promo:'Promo code',adjustment:'Balance adjustment'};
-  return `<div class="row"><div class="grow"><b>${esc(names[t.type]||t.type)}</b><br>
-    <small class="mut">${new Date(t.created_at).toLocaleString()} ${t.network?'· '+esc(t.network):''}</small></div>
-    <div style="text-align:right"><b style="color:${Number(t.amount)>=0?'var(--grn)':'var(--ink)'}">
-    ${Number(t.amount)>=0?'+':''}${fmt(t.amount)}</b><br>${chip(t.status)}</div></div>`;
-}
+const TX_NAMES={deposit:'Deposit',withdrawal:'Withdrawal',transfer_in:'Transfer received',
+ transfer_out:'Transfer sent',investment:'Investment',investment_payout:'Investment payout',
+ bonus:'Daily bonus',referral:'Referral reward',promo:'Promo code',adjustment:'Balance adjustment'};
+let txCache={};
+function txRow(t){txCache[t.id]=t;const pos=Number(t.amount)>=0;
+ return `<button class="row tx-row" data-tx="${t.id}"><span class="tx-ic ${pos?'pos':''}">${t.network?netLogo(t.network,34):icon(pos?'down':'up',19)}</span>
+ <span class="grow" style="text-align:left"><b>${esc(TX_NAMES[t.type]||t.type)}</b><br>
+ <small class="mut">${new Date(t.created_at).toLocaleString()}${t.network?' · '+esc(t.network):''}</small></span>
+ <span style="text-align:right"><b style="color:${pos?'var(--grn)':'var(--ink)'}">${pos?'+':''}${fmt(t.amount)}</b><br>
+ <small class="mut">${esc(String(t.status||'').toUpperCase())}</small></span></button>`;}
+function wireTxRows(root){(root||document).querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>receipt(txCache[b.dataset.tx]));}
+function receipt(t){if(!t)return;const pos=Number(t.amount)>=0;
+ const ref=t.reference||('TX-'+String(t.id).slice(0,8).toUpperCase());
+ const lines=['TRONVEX Receipt',TX_NAMES[t.type]||t.type,(pos?'+':'')+fmt(t.amount)+' USDT','Status: '+t.status,'Reference: '+ref,'UID: '+(profile?.uid||''),'Date: '+new Date(t.created_at).toLocaleString(),t.network?'Network: '+t.network:'',t.txid?'TxID: '+t.txid:''].filter(Boolean).join('\n');
+ const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<div class="sheet receipt"><div class="logo logo-sm" style="margin:0 auto 8px">T</div>
+ <div class="center"><b style="letter-spacing:2px">TRONVEX</b><p class="mut">${esc(TX_NAMES[t.type]||t.type)} · ${esc(String(t.status||'').toUpperCase())}</p>
+ <div class="bigamt">${pos?'+':''}${fmt(t.amount)} <span style="font-size:15px;color:var(--grn)">USDT</span></div></div>
+ <div class="kv"><span>Reference</span><b>${esc(ref)}</b></div>
+ <div class="kv"><span>UID</span><b>${esc(profile?.uid||'')}</b></div>
+ <div class="kv"><span>Date</span><b>${new Date(t.created_at).toLocaleString()}</b></div>
+ ${t.network?`<div class="kv"><span>Network</span><b>${netLogo(t.network,20)} ${esc(t.network)}</b></div>`:''}
+ ${t.txid?`<div class="kv"><span>TxID</span><b class="mono-sm">${esc(maskAddr(t.txid))}</b></div>`:''}
+ <div class="kv"><span>Total</span><b>${fmt(Math.abs(t.amount))} USDT</b></div>
+ <button class="btn btn2" id="rc-copy">Copy receipt</button>
+ <button class="btn btn2" id="rc-dl">Download</button>
+ <button class="btn" id="rc-done">Done</button></div>`;
+ document.body.appendChild(m);
+ m.querySelector('#rc-copy').onclick=()=>copy(lines,'Receipt');
+ m.querySelector('#rc-dl').onclick=()=>{const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([lines],{type:'text/plain'}));a.download=ref+'.txt';a.click();};
+ m.querySelector('#rc-done').onclick=()=>m.remove();}
 
 /* ---------------- Deposit ---------------- */
 let depNet='BEP20', depOrder=null;
@@ -252,16 +285,17 @@ async function depositView(){
   const open=(recent||[]).find(o=>o.status==='pending'&&new Date(o.expires_at)>new Date());
   shell(`<h2>Deposit USDT</h2><div class="card">
     <label>Network</label><div class="net" id="dep-net">
-    ${['TRC20','BEP20','ERC20'].map(n=>`<button data-n="${n}" class="${n===depNet?'on':''}">${n}</button>`).join('')}</div>
+    ${['TRC20','BEP20','ERC20'].map(n=>netBtn(n,n===depNet)).join('')}</div>
     <label>Amount (USDT)</label><input id="dep-amt" type="number" min="5" step="any" placeholder="Minimum deposit: 5 USDT">
-    <button class="btn" id="dep-go">Continue</button><div id="dep-msg"></div></div>
+    <div class="chips">${[5,10,20,50,100].map(a=>`<button data-amt="${a}">${a}</button>`).join('')}</div><button class="btn" id="dep-go">Continue</button><div id="dep-msg"></div></div>
     <div id="dep-order"></div>
     <h2>Recent deposits</h2><div class="card">
-    ${(recent||[]).length?recent.map(o=>`<div class="row"><div class="grow"><b>${trimAmt(o.exact_amount)} USDT</b> ${esc(o.network)}<br>
+    ${(recent||[]).length?recent.map(o=>`<div class="row"><div class="grow">${netLogo(o.network,24)} <b>${trimAmt(o.exact_amount)} USDT</b> ${esc(o.network)}<br>
       <small class="mut">${new Date(o.created_at).toLocaleString()}</small></div>${chip(displayStatus(o))}</div>`).join('')
       :'<p class="mut">No deposits yet.</p>'}</div>`);
   document.querySelectorAll('#dep-net button').forEach(b=>b.onclick=()=>{
     depNet=b.dataset.n;document.querySelectorAll('#dep-net button').forEach(x=>x.classList.toggle('on',x===b));});
+  document.querySelectorAll('[data-amt]').forEach(b=>b.onclick=()=>{$('#dep-amt').value=b.dataset.amt;});
   $('#dep-go').onclick=createOrder;
   if(open)showOrder(open);
 }
@@ -362,15 +396,18 @@ async function withdrawView(){
     <div class="kv"><span>Balance</span><b>${fmt(profile.balance)} USDT</b></div>
     <div class="kv"><span>Locked bonus</span><b>${fmt(profile.promo_locked)} USDT</b></div>
     <label>Network</label><div class="net" id="w-net">
-    ${['TRC20','BEP20','ERC20'].map(n=>`<button data-n="${n}" class="${n===net?'on':''}">${n}</button>`).join('')}</div>
+    ${['TRC20','BEP20','ERC20'].map(n=>netBtn(n,n===net)).join('')}</div>
     <label>Withdrawal address</label><input id="w-addr" placeholder="Paste address">
     ${(saved||[]).map(s=>`<button class="link" data-saved="${esc(s.address)}" data-net="${esc(s.network)}">${esc(s.label||s.network)} ${esc(maskAddr(s.address))}</button>`).join('')}
     <label>Amount (USDT)</label><input id="w-amt" type="number" min="5" step="any">
-    <p class="mut">Minimum withdrawal: 5.00 USDT · Daily limit: 1,000.00 USDT · No fee</p>
+    <div class="chips">${[25,50,75,100].map(p=>`<button data-pct="${p}">${p}%</button>`).join('')}</div><p class="mut">Minimum withdrawal: 5.00 USDT · Daily limit: 1,000.00 USDT · No fee</p><div class="kv"><span>Balance after</span><b id="w-after">${fmt(profile.balance)} USDT</b></div>
     <button class="btn" id="w-go">Request withdrawal</button><div id="w-msg"></div></div>`);
   document.querySelectorAll('#w-net button').forEach(b=>b.onclick=()=>{net=b.dataset.n;
     document.querySelectorAll('#w-net button').forEach(x=>x.classList.toggle('on',x===b));});
-  document.querySelectorAll('[data-saved]').forEach(b=>b.onclick=()=>{$('#w-addr').value=b.dataset.saved;});
+  const updAfter=()=>{const a=Number($('#w-amt').value)||0;$('#w-after').textContent=fmt(Math.max(0,Number(profile.balance)-a))+' USDT';};
+  $('#w-amt').oninput=updAfter;
+  document.querySelectorAll('[data-pct]').forEach(b=>b.onclick=()=>{$('#w-amt').value=(Number(profile.balance)*+b.dataset.pct/100).toFixed(2);updAfter();});
+  document.querySelectorAll('[data-saved]').forEach(b=>b.onclick=()=>{$('#w-addr').value=b.dataset.saved;net=b.dataset.net;document.querySelectorAll('#w-net button').forEach(x=>x.classList.toggle('on',x.dataset.n===net));});
   $('#w-go').onclick=async()=>{
     const amt=Number($('#w-amt').value),addr=$('#w-addr').value.trim();
     if(amt<5){$('#w-msg').innerHTML='<p class="err">Minimum withdrawal: 5.00 USDT</p>';return;}
@@ -404,7 +441,7 @@ async function investView(){
     ${PLANS.map((p,i)=>`<button class="plan ${i===0?'on':''}" data-i="${i}">
       <b>${p.name}</b> · +${p.pct}% in 7 days<br><small class="mut">${p.min}–${p.max} USDT</small></button>`).join('')}
     <label>Amount (USDT)</label><input id="i-amt" type="number" step="any" value="100">
-    <div id="i-calc" class="center" style="margin-top:12px"></div>
+    <div class="chips">${[5,20,50,100,500].map(a=>`<button data-iamt="${a}">${a}</button>`).join('')}</div><div id="i-calc" class="center" style="margin-top:12px"></div>
     <button class="btn" id="i-go">Start investment</button><div id="i-msg"></div>
     <p class="mut" style="margin-top:10px">Principal and profit stay locked until the 7-day term ends. Returns are not guaranteed and carry risk.</p></div>
     <h2>My investments</h2><div class="card">
@@ -413,9 +450,10 @@ async function investView(){
       :'<p class="mut">No investments yet.</p>'}</div>`);
   const calc=()=>{const a=Number($('#i-amt').value)||0,profit=a*plan.pct/100;
     $('#i-calc').innerHTML=`<div class="bigamt">+${fmt(profit)} USDT</div>
-    <p class="mut">Total payout ${fmt(a+profit)} USDT after 7 days</p>`;};
+    <p class="mut">Daily profit +${fmt(profit/7)} USDT · Total payout ${fmt(a+profit)} USDT<br>Matures ${new Date(Date.now()+7*864e5).toLocaleDateString()}</p>`;};
   document.querySelectorAll('.plan').forEach(b=>b.onclick=()=>{plan=PLANS[+b.dataset.i];
     document.querySelectorAll('.plan').forEach(x=>x.classList.toggle('on',x===b));calc();});
+  document.querySelectorAll('[data-iamt]').forEach(b=>b.onclick=()=>{$('#i-amt').value=b.dataset.iamt;calc();});
   $('#i-amt').oninput=calc;calc();
   $('#i-go').onclick=async()=>{
     const{error}=await sb.rpc('invest',{p_plan:plan.name,p_amount:Number($('#i-amt').value)});
@@ -441,8 +479,11 @@ async function bonusView(){
 async function historyView(){
   const{data:tx}=await sb.from('transactions').select('*').eq('user_id',me.id)
     .order('created_at',{ascending:false}).limit(100);
-  shell(`<h2>History</h2><div class="card">
+  shell(`<div class="sec-head"><h2>History</h2><button class="view-all" id="h-export">Statement CSV</button></div><div class="card">
     ${(tx||[]).length?tx.map(txRow).join(''):'<p class="mut">No transactions yet.</p>'}</div>`);
+  wireTxRows();
+  $('#h-export').onclick=()=>{const csv='date,type,amount,network,status,reference\n'+(tx||[]).map(t=>[t.created_at,t.type,t.amount,t.network||'',t.status,t.reference||''].join(',')).join('\n');
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='tronvex-statement.csv';a.click();};
 }
 async function notifView(){
   const{data}=await sb.from('notifications').select('*').eq('user_id',me.id)
@@ -457,53 +498,105 @@ async function notifView(){
 }
 async function profileView(){
   await refreshProfile();
-  const{data:saved}=await sb.from('saved_addresses').select('*').eq('user_id',me.id);
+  const[{data:saved},{data:tx},{data:inv}]=await Promise.all([
+    sb.from('saved_addresses').select('*').eq('user_id',me.id),
+    sb.from('transactions').select('*').eq('user_id',me.id),
+    sb.from('investments').select('*').eq('user_id',me.id).eq('status','active')]);
   const invite=location.origin+location.pathname+'?ref='+encodeURIComponent(profile.referral_code||'');
-  shell(`<h2>Profile</h2><div class="card">
-    <div class="kv"><span>Name</span><b>${esc(profile.name||'')}</b></div>
-    <div class="kv"><span>Email</span><b>${esc(profile.email)}</b></div>
-    <div class="kv"><span>User ID</span><b>UID ${esc(profile.uid)}</b></div>
-    <button class="btn btn2" id="p-copyuid">Copy UID</button>
+  const dep=(tx||[]).filter(t=>t.type==='deposit'&&t.status==='completed').reduce((s,t)=>s+Number(t.amount),0);
+  const wd=(tx||[]).filter(t=>t.type==='withdrawal'&&t.status==='completed').reduce((s,t)=>s+Math.abs(Number(t.amount)),0);
+  const invested=(inv||[]).reduce((s,i)=>s+Number(i.amount),0);
+  const since=profile.created_at?new Date(profile.created_at).toLocaleDateString():'';
+  shell(`<h2>Profile</h2>
+  <div class="card profile-head"><div class="avatar avatar-lg">${esc((profile.name||'T')[0].toUpperCase())}</div>
+    <div class="grow"><b style="font-size:18px">${esc(profile.name||'User')}</b>
+    <small class="mut" style="display:block">UID ${esc(profile.uid)}${since?' · Member since '+since:''}</small></div>
+    <button class="link" id="p-copyuid">Copy UID</button></div>
+  <div class="card"><h3>Account overview</h3>
     <div class="kv"><span>Balance</span><b>${fmt(profile.balance)} USDT</b></div>
-    <div class="kv"><span>Locked bonus</span><b>${fmt(profile.promo_locked)} USDT</b></div></div>
+    <div class="kv"><span>Available</span><b>${fmt(profile.balance)} USDT</b></div>
+    <div class="kv"><span>Locked bonus</span><b>${fmt(profile.promo_locked)} USDT</b></div>
+    <div class="kv"><span>Invested</span><b>${fmt(invested)} USDT</b></div>
+    <div class="kv"><span>Total deposited</span><b>${fmt(dep)} USDT</b></div>
+    <div class="kv"><span>Total withdrawn</span><b>${fmt(wd)} USDT</b></div></div>
+  <div class="card"><h3>Personal info</h3>
+    <label>Full name</label><input id="p-name" value="${esc(profile.name||'')}">
+    <label>Email</label><input readonly value="${esc(profile.email)}">
+    <button class="btn btn2" id="p-save">Save name</button><div id="p-save-msg"></div>
+    <div class="kv" style="margin-top:8px"><span>Theme</span>
+    <button class="link" id="p-theme">${theme==='dark'?'Dark':'Light'} — tap to switch</button></div></div>
   <div class="card"><h3>Referral</h3>
     <p class="mut">Earn 3 USDT when your invited friend makes a first deposit of at least 5 USDT.</p>
     <label>Your invite code</label><input readonly value="${esc(profile.referral_code||'')}">
-    <button class="btn btn2" id="p-copyref">Copy invite link</button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <button class="btn btn2" id="p-copyref">Copy invite link</button>
+    <button class="btn btn2" id="p-share">Share invite</button></div></div>
   <div class="card" data-sec="promo"><h3>Promo code</h3>
     <input id="p-promo" placeholder="Enter promo code">
     <button class="btn btn2" id="p-redeem">Redeem</button><div id="p-msg"></div></div>
   <div class="card"><h3>Saved withdrawal addresses</h3>
-    ${(saved||[]).map(s=>`<div class="row"><div class="grow"><b>${esc(s.label||s.network)}</b><br>
+    ${(saved||[]).map(s=>`<div class="row">${netLogo(s.network,30)}<div class="grow"><b>${esc(s.label||s.network)}</b><br>
       <small class="mut">${esc(s.network)} · ${esc(maskAddr(s.address))}</small></div>
       <button class="link" data-del="${s.id}">Remove</button></div>`).join('')||'<p class="mut">None saved.</p>'}
     <label>Label</label><input id="sa-label" placeholder="My Bybit">
     <label>Network</label><select id="sa-net"><option>TRC20</option><option>BEP20</option><option>ERC20</option></select>
     <label>Address</label><input id="sa-addr">
     <button class="btn btn2" id="sa-add">Save address</button></div>
+  <div class="card"><h3>Security</h3>
+    <label>New password</label><div class="pw-wrap"><input id="p-newpass" type="password" placeholder="New password">
+    <button type="button" class="pw-eye" data-pw="p-newpass" aria-label="Show password"></button></div>
+    <button class="btn btn2" id="p-changepass">Change password</button><div id="p-pass-msg"></div>
+    <button class="btn btn2" id="p-pass">Change password (email link)</button>
+    <div class="kv" style="margin-top:10px"><span>Current session</span><b>${esc(navigator.userAgent.includes('Android')?'Android':'This device')}</b></div>
+    <p class="mut">Login history is kept by Supabase Auth for your account.</p>
+    <button class="btn btn2" id="p-logout-others">Log out other devices</button></div>
   <div class="card">
     <button class="btn btn2" id="p-support">Support center</button>
-    <button class="btn btn2" id="p-pass">Change password (email link)</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <button class="btn btn2" id="p-terms">Terms</button>
+    <button class="btn btn2" id="p-privacy">Privacy</button></div>
     ${isAdmin()?'<button class="btn" id="p-admin">Admin Center</button>':''}
     <button class="btn btnred" id="p-logout">Log out</button>
     <p class="mut" style="margin-top:12px">TRONVEX is a ledger service. Never enter a private key or seed phrase here.</p></div>`);
+  document.querySelectorAll('.pw-eye').forEach(btn=>{btn.innerHTML=icon('eye',20);
+    btn.onclick=()=>{const inp=document.getElementById(btn.dataset.pw);const show=inp.type==='password';
+      inp.type=show?'text':'password';btn.innerHTML=icon(show?'eyeOff':'eye',20);};});
   $('#p-copyuid').onclick=()=>copy(profile.uid,'UID');
+  $('#p-save').onclick=async()=>{const name=$('#p-name').value.trim();if(!name)return;
+    const{error}=await sb.from('profiles').update({name}).eq('id',me.id);
+    $('#p-save-msg').innerHTML=error?'<p class="err">'+esc(error.message)+'</p>':'<p class="ok">Saved.</p>';
+    if(!error){profile.name=name;}};
+  $('#p-theme').onclick=()=>{toggleTheme();profileView();};
   $('#p-copyref').onclick=()=>copy(invite,'Invite link');
+  $('#p-share').onclick=async()=>{const text='Join TRONVEX with my invite code '+(profile.referral_code||'')+': '+invite;
+    if(navigator.share){try{await navigator.share({title:'TRONVEX',text});}catch(e){}}
+    else copy(text,'Invite');};
   $('#p-redeem').onclick=async()=>{
     const{data,error}=await sb.rpc('redeem_promo',{p_code:$('#p-promo').value.trim()});
     $('#p-msg').innerHTML=error?'<p class="err">'+esc(error.message)+'</p>'
       :'<p class="ok">+'+data+' USDT credited.</p>';};
   $('#sa-add').onclick=async()=>{
+    const addr=$('#sa-addr').value.trim(),net=$('#sa-net').value;
+    const valid=net==='TRC20'?/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr):/^0x[0-9a-fA-F]{40}$/.test(addr);
+    if(!valid){toast('Invalid address','Enter a valid '+net+' address.');return;}
     const{error}=await sb.from('saved_addresses').insert({user_id:me.id,
-      label:$('#sa-label').value,network:$('#sa-net').value,address:$('#sa-addr').value.trim()});
-    if(error)toast('Error',error.message);else profileView();};
+      label:$('#sa-label').value,network:net,address:addr});
+    if(error)toast('Error',error.message);else{toast('Saved','Valid '+net+' address saved.');profileView();}};
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     await sb.from('saved_addresses').delete().eq('id',b.dataset.del);profileView();});
   $('#p-support').onclick=()=>go('support');
+  $('#p-terms').onclick=()=>legalModal('Terms of Service','Deposits use exact amounts within 19 minutes and credit automatically when the exact amount arrives. Minimum deposit 5 USDT, no deposit or withdrawal fees. Withdrawals are processed manually. Investment, bonus, referral and promo rewards carry risk and are not guaranteed. Never enter a private key or seed phrase.');
+  $('#p-privacy').onclick=()=>legalModal('Privacy Policy','TRONVEX stores your account email, User ID, balances and transaction history to operate your wallet. We do not sell your personal data.');
+  $('#p-changepass').onclick=async()=>{const pw=$('#p-newpass').value;
+    if(pw.length<6){$('#p-pass-msg').innerHTML='<p class="err">Password must be at least 6 characters.</p>';return;}
+    const{error}=await sb.auth.updateUser({password:pw});
+    $('#p-pass-msg').innerHTML=error?'<p class="err">'+esc(error.message)+'</p>':'<p class="ok">Password changed.</p>';};
   $('#p-pass').onclick=async()=>{
-    await sb.auth.resetPasswordForEmail(profile.email,
-      {redirectTo:location.origin+location.pathname});
+    await sb.auth.resetPasswordForEmail(profile.email,{redirectTo:location.origin+location.pathname});
     toast('Email sent','Check your inbox to change your password.');};
+  $('#p-logout-others').onclick=async()=>{
+    const{error}=await sb.auth.signOut({scope:'others'});
+    toast(error?'Error':'Done',error?error.message:'Other devices logged out.');};
   const adm=$('#p-admin');if(adm)adm.onclick=()=>go('admin');
   $('#p-logout').onclick=async()=>{await sb.auth.signOut();me=null;profile=null;authView('login');};
 }
@@ -557,7 +650,7 @@ async function adminView(){
   const totalBal=(users||[]).reduce((s,u)=>s+Number(u.balance),0);
   $('#adm-body').innerHTML=`
   <div class="grid2" data-sec="overview">
-    <div class="card" data-sec="users"><h3>Users</h3><b style="font-size:24px">${(users||[]).length}</b></div>
+    <div class="card"><h3>Users</h3><b style="font-size:24px">${(users||[]).length}</b></div>
     <div class="card"><h3>Total balances</h3><b style="font-size:24px">${fmt(totalBal)}</b> USDT</div>
     <div class="card"><h3>Pending payouts</h3><b style="font-size:24px">${pendingW.length}</b></div>
     <div class="card"><h3>Open tickets</h3><b style="font-size:24px">${(tickets||[]).filter(t=>t.status==='open').length}</b></div>
@@ -572,12 +665,12 @@ async function adminView(){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
     <button class="btn btnred" id="f-freeze">Freeze user</button>
     <button class="btn btn2" id="f-unfreeze">Unfreeze</button></div><div id="f-msg"></div></div>
-  <div class="card"><h3>Users</h3>
+  <div class="card" data-sec="users"><h3>Users</h3><input id="adm-user-q" placeholder="Search UID, name or email" style="margin-bottom:8px"><div id="adm-user-list">
     ${(users||[]).map(u=>`<div class="row"><div class="grow"><b>${esc(u.name||'')}</b> ${u.frozen?'FROZEN':''}<br>
       <small class="mut">${esc(u.uid)} · ${esc(u.email)}</small></div>
-      <b>${fmt(u.balance)} USDT</b></div>`).join('')}</div>
+      <b>${fmt(u.balance)} USDT</b></div>`).join('')}</div></div>
   <div class="card" data-sec="withdrawals"><h3>Withdrawals (payout queue)</h3>
-    ${(wds||[]).length?wds.map(w=>`<div class="row"><div class="grow"><b>${fmt(w.amount)} USDT</b> ${esc(w.network)}<br>
+    ${(wds||[]).length?wds.map(w=>`<div class="row"><div class="grow">${netLogo(w.network,24)} <b>${fmt(w.amount)} USDT</b> ${esc(w.network)}<br>
       <small class="mut">${esc(maskAddr(w.address))} · ${new Date(w.created_at).toLocaleString()}</small></div>
       ${chip(w.status)}
       ${w.status==='processing'?`<button class="link" data-pay="${w.id}">Pay</button>
@@ -585,12 +678,12 @@ async function adminView(){
       :'<p class="mut">No withdrawals.</p>'}</div>
   <div class="card" data-sec="deposits"><h3>Deposits</h3>
     ${(deps||[]).length?deps.slice(0,30).map(d=>`<div class="row"><div class="grow">
-      <b>${trimAmt(d.exact_amount)} USDT</b> ${esc(d.network)}<br>
+      ${netLogo(d.network,24)} <b>${trimAmt(d.exact_amount)} USDT</b> ${esc(d.network)}<br>
       <small class="mut">${esc(d.uid)} · ${new Date(d.created_at).toLocaleString()}</small></div>
       ${chip(displayStatus(d))}
       ${d.status!=='completed'?`<button class="link" data-credit="${d.id}">Manual credit</button>`:''}</div>`).join('')
       :'<p class="mut">No deposits.</p>'}</div>
-  <div class="card"><h3>Promo code</h3>
+  <div class="card" data-sec="promo"><h3>Promo code</h3>
     <label>Code</label><input id="pr-code"><label>Reward (USDT)</label><input id="pr-reward" type="number" step="any">
     <label>Total uses</label><input id="pr-max" type="number" value="100">
     <button class="btn btn2" id="pr-go">Create promo</button><div id="pr-msg"></div></div>
@@ -615,7 +708,7 @@ async function adminView(){
   <div class="card" data-sec="resets"><h3>Resets</h3>
     <p class="mut">Password resets are sent by email from noreply@tronvex.site (Forgot password). No manual codes needed.</p></div>
   <div class="card" data-sec="addresses"><h3>Official deposit addresses</h3>
-    ${Object.entries(ADDRESSES).map(([n,a])=>`<div class="kv"><span>${n}</span><b>${esc(maskAddr(a))}</b></div>`).join('')}
+    ${Object.entries(ADDRESSES).map(([n,a])=>`<div class="kv"><span>${netLogo(n,22)} ${n}</span><b>${esc(maskAddr(a))}</b></div>`).join('')}
     <p class="mut">Shown to every depositor for the selected network.</p></div>
   <div class="card" data-sec="audit"><h3>Audit log</h3><div id="adm-audit"><p class="mut">Loading…</p></div></div>
   <div class="card" data-sec="settings"><h3>Settings</h3>
@@ -623,7 +716,7 @@ async function adminView(){
     <div class="kv"><span>Minimum withdrawal</span><b>5 USDT</b></div>
     <div class="kv"><span>Daily withdrawal limit</span><b>1,000 USDT</b></div>
     <div class="kv"><span>Referral reward</span><b>3 USDT</b></div>
-    <div class="kv"><span>Networks</span><b>TRC20 · BEP20 · ERC20 on</b></div></div>
+    <div class="kv"><span>Networks</span><b>${netLogo('TRC20',20)} TRC20 · ${netLogo('BEP20',20)} BEP20 · ${netLogo('ERC20',20)} ERC20 on</b></div><p class="mut">Plan percentages: Starter 4% · Growth 6% · Pro 8% · Elite 12% (7 days).</p></div>
   <div class="card maint-card" data-sec="overview"><h3>Maintenance mode</h3>
     <p class="mut">Pause deposits, withdrawals, transfers, invest and bonus for normal users.</p>
     <button class="btn btn2" id="maint-btn">Maintenance: OFF</button></div>
@@ -648,6 +741,8 @@ async function adminView(){
    const th=$('#adm-thread');if(th&&sec!=='support')th.innerHTML='';};
   document.querySelectorAll('[data-sec-btn]').forEach(b=>b.onclick=()=>showSec(b.dataset.secBtn));
   showSec('overview');
+  const uq=$('#adm-user-q');if(uq)uq.oninput=()=>{const q=uq.value.toLowerCase();
+    document.querySelectorAll('#adm-user-list .row').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none');};
   const fo=$('#freeze-open');if(fo)fo.onclick=()=>showSec('freeze');
   const mb=$('#maint-btn');if(mb)mb.onclick=async()=>{maintOn=!maintOn;
     mb.textContent='Maintenance: '+(maintOn?'ON':'OFF');
