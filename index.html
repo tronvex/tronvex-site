@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>TRONVEX — Secure USDT Wallet</title>
+<meta name="description" content="TRONVEX is a secure USDT wallet for TRC20, BEP20 and ERC20. Deposit USDT with exact-amount auto-credit, transfer instantly by UID, earn a daily bonus and invite friends." />
+<meta name="keywords" content="TRONVEX, USDT wallet, TRC20 wallet, BEP20 wallet, ERC20 wallet, Tether wallet, crypto wallet" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://tronvex.site/" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307231b'/%3E%3Cpath d='M14 18h36v9H41v22h-9V27H14z' fill='%232fbf8f'/%3E%3C/svg%3E" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="TRONVEX" />
+<meta property="og:title" content="TRONVEX — Secure USDT Wallet" />
+<meta property="og:description" content="Deposit, transfer and manage USDT on TRC20, BEP20 and ERC20. Secure · Fast · Global." />
+<meta property="og:url" content="https://tronvex.site/" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="TRONVEX — Secure USDT Wallet" />
+<meta name="twitter:description" content="Deposit, transfer and manage USDT on TRC20, BEP20 and ERC20. Secure · Fast · Global." />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"TRONVEX","url":"https://tronvex.site/","description":"TRONVEX is a secure USDT wallet for TRC20, BEP20 and ERC20."}
+</script>
+<style>
+  :root{
+    --bg:#061a14; --bg2:#07231b; --panel:#0b2e23; --panel2:#0e382a;
+    --line:rgba(120,220,180,.16); --line2:rgba(120,220,180,.28);
+    --text:#eef7f2; --muted:#a7c4b6; --faint:#7fa392;
+    --green:#2fbf8f; --green2:#1aa67a; --mint:#d9f2e6; --amber:#e8b34b; --red:#ff7a6b;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  a{color:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  /* ---------- Nav ---------- */
+  header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(6,26,20,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav{display:flex;align-items:center;gap:14px;height:62px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;letter-spacing:.14em;font-size:17px;min-height:44px}
+  .brand .mark{width:34px;height:34px;border-radius:9px;background:var(--panel2);border:1px solid var(--line2);display:grid;place-items:center;flex:none}
+  .brand small{display:block;font-size:9px;letter-spacing:.34em;color:var(--green);font-weight:700;margin-top:1px}
+  .nav-links{display:none;gap:4px;margin-left:auto}
+  .nav-links a{text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;padding:10px 12px;border-radius:10px;min-height:40px;display:inline-flex;align-items:center}
+  .nav-links a:hover{color:var(--text);background:rgba(47,191,143,.1)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--green);color:#04231a;font-weight:800;font-size:15px;
+    padding:12px 22px;border-radius:12px;text-decoration:none;border:0;cursor:pointer;min-height:48px;
+    transition:background .15s ease,transform .15s ease;
+  }
+  .btn:hover{background:#45d3a2}
+  .btn:active{transform:scale(.98)}
+  .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--line2)}
+  .btn-ghost:hover{background:rgba(47,191,143,.12)}
+  .nav .btn{margin-left:auto;padding:10px 18px;min-height:42px;font-size:14px}
+  @media(min-width:820px){.nav-links{display:flex}.nav .btn{margin-left:10px}}
+  /* ---------- Hero ---------- */
+  .hero{position:relative;overflow:hidden;background:radial-gradient(900px 480px at 85% -10%,rgba(47,191,143,.22),transparent 60%),radial-gradient(700px 420px at -10% 30%,rgba(47,191,143,.12),transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg))}
+  .hero-grid{display:grid;gap:36px;padding:52px 20px 56px;align-items:center}
+  @media(min-width:920px){.hero-grid{grid-template-columns:1.05fr .95fr;padding:76px 20px 84px}}
+  .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:rgba(47,191,143,.1);color:var(--mint);font-size:12.5px;font-weight:700;letter-spacing:.08em;padding:7px 13px;border-radius:999px}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+  h1{font-size:clamp(36px,7.5vw,58px);line-height:1.08;margin:20px 0 14px;letter-spacing:-.02em;font-weight:850}
+  h1 .accent{color:var(--green)}
+  .tagline{letter-spacing:.42em;font-size:12px;font-weight:800;color:var(--green);margin:0 0 18px}
+  .lede{color:var(--muted);font-size:17px;max-width:34rem;margin:0 0 28px}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px}
+  .hero-notes{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;color:var(--faint);font-size:13.5px;font-weight:600}
+  .hero-notes span{display:inline-flex;align-items:center;gap:7px}
+  .hero-notes svg{flex:none}
+  /* Phone mockup */
+  .phone-wrap{display:flex;justify-content:center}
+  .phone{
+    width:min(330px,88vw);background:#e9f2ec;color:#10241c;border-radius:38px;padding:14px 14px 18px;
+    box-shadow:0 40px 80px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08) inset;
+  }
+  .phone .notch{width:96px;height:5px;border-radius:99px;background:#c4d6cb;margin:2px auto 14px}
+  .phone-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .phone-head .mark{width:36px;height:36px;border-radius:10px;background:var(--bg2);display:grid;place-items:center;flex:none}
+  .phone-head b{font-size:15px;display:block;line-height:1.25}
+  .phone-head span{font-size:12px;color:#5c7568}
+  .balance{background:linear-gradient(135deg,#0a2e22,#062018);color:#fff;border-radius:22px;padding:20px;margin-bottom:12px;position:relative;overflow:hidden}
+  .balance::after{content:"T";position:absolute;right:-8px;top:-34px;font-size:150px;font-weight:900;color:rgba(255,255,255,.06);line-height:1}
+  .balance small{letter-spacing:.28em;font-size:10.5px;font-weight:800;color:#9fd8bf}
+  .balance .amt{font-size:34px;font-weight:850;margin-top:8px;letter-spacing:-.01em}
+  .balance .amt em{font-style:normal;color:var(--green);font-size:19px;font-weight:800}
+  .balance .sub{font-size:12.5px;color:#b9d8c8;margin-top:6px}
+  .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .action{background:#fff;border-radius:16px;padding:12px 2px 10px;text-align:center;font-size:11.5px;font-weight:700;color:#234034}
+  .action .ic{width:38px;height:38px;border-radius:50%;background:#dff2e8;display:grid;place-items:center;margin:0 auto 6px}
+  .action:first-child .ic{background:var(--green2)}
+  .net-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .net-chip{background:#fff;border-radius:14px;padding:10px 6px;text-align:center}
+  .net-chip b{font-size:13px;display:block}
+  .net-chip span{font-size:10.5px;color:#6b8577;font-weight:600}
+  .phone-note{text-align:center;color:var(--faint);font-size:12px;margin-top:14px}
+  /* ---------- Sections ---------- */
+  section{padding:58px 0}
+  @media(min-width:820px){section{padding:78px 0}}
+  .sec-head{max-width:40rem;margin-bottom:34px}
+  .sec-head h2{font-size:clamp(26px,5vw,38px);letter-spacing:-.015em;margin:0 0 10px;font-weight:850;line-height:1.15}
+  .sec-head p{color:var(--muted);margin:0;font-size:16px}
+  .grid{display:grid;gap:14px}
+  @media(min-width:700px){.grid-3{grid-template-columns:repeat(3,1fr)}.grid-2{grid-template-columns:repeat(2,1fr)}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .card .ic{width:46px;height:46px;border-radius:13px;background:rgba(47,191,143,.14);display:grid;place-items:center;margin-bottom:16px}
+  .card h3{margin:0 0 8px;font-size:17px;font-weight:800}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+  .card .risk{color:var(--amber);font-weight:600}
+  /* Networks */
+  .networks{background:linear-gradient(180deg,var(--bg),var(--bg2) 18%,var(--bg2) 82%,var(--bg))}
+  .net-card{text-align:left}
+  .net-card .badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.12em;color:#04231a;background:var(--green);border-radius:7px;padding:4px 9px;margin-bottom:14px}
+  .net-card .badge.bep{background:var(--amber)}
+  .net-card .badge.erc{background:#9db4e8}
+  .net-card ul{list-style:none;margin:14px 0 0;padding:0;color:var(--muted);font-size:14px;display:grid;gap:7px}
+  .net-card li{display:flex;gap:8px;align-items:flex-start}
+  .warn{margin-top:16px;border:1px solid rgba(232,179,75,.4);background:rgba(232,179,75,.08);color:#f3d9a4;border-radius:14px;padding:16px 18px;font-size:14.5px;display:flex;gap:12px;align-items:flex-start}
+  .warn svg{flex:none;margin-top:2px}
+  /* Steps */
+  .steps{display:grid;gap:14px;counter-reset:step}
+  @media(min-width:820px){.steps{grid-template-columns:repeat(3,1fr)}}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:26px 24px;position:relative}
+  .step .num{width:40px;height:40px;border-radius:50%;background:var(--green);color:#04231a;font-weight:900;font-size:17px;display:grid;place-items:center;margin-bottom:16px}
+  .step h3{margin:0 0 8px;font-size:17px}
+  .step p{margin:0;color:var(--muted);font-size:14.5px}
+  .step code{background:rgba(47,191,143,.14);color:var(--mint);padding:1px 7px;border-radius:6px;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .fine{color:var(--faint);font-size:13.5px;margin-top:16px;max-width:46rem}
+  /* Security */
+  .sec-split{display:grid;gap:14px}
+  @media(min-width:820px){.sec-split{grid-template-columns:1.1fr .9fr;align-items:stretch}}
+  .check-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+  .check-list li{display:flex;gap:12px;align-items:flex-start;color:var(--muted);font-size:15px}
+  .check-list b{color:var(--text)}
+  .check-list .tick{flex:none;width:26px;height:26px;border-radius:50%;background:rgba(47,191,143,.16);display:grid;place-items:center;margin-top:1px}
+  .never{background:linear-gradient(150deg,var(--panel2),var(--panel));border:1px solid var(--line2);border-radius:var(--radius);padding:28px;display:flex;flex-direction:column;justify-content:center}
+  .never h3{margin:0 0 10px;font-size:21px;line-height:1.3}
+  .never p{margin:0;color:var(--muted);font-size:15px}
+  /* FAQ */
+  .faq{display:grid;gap:10px;max-width:780px}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+  summary{cursor:pointer;list-style:none;padding:18px 20px;font-weight:750;font-size:15.5px;display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:56px}
+  summary::-webkit-details-marker{display:none}
+  summary .plus{flex:none;width:28px;height:28px;border-radius:50%;background:rgba(47,191,143,.14);display:grid;place-items:center;transition:transform .2s ease}
+  details[open] summary .plus{transform:rotate(45deg)}
+  details .answer{padding:0 20px 19px;color:var(--muted);font-size:14.5px;margin:0}
+  /* CTA */
+  .cta{background:radial-gradient(640px 300px at 50% -20%,rgba(47,191,143,.28),transparent 65%),linear-gradient(160deg,#0b3527,#062018);border:1px solid var(--line2);border-radius:26px;padding:46px 26px;text-align:center}
+  .cta h2{font-size:clamp(26px,5vw,38px);margin:0 0 10px;letter-spacing:-.015em}
+  .cta p{color:var(--muted);margin:0 auto 26px;max-width:32rem}
+  /* Footer */
+  footer{border-top:1px solid var(--line);padding:40px 0 34px;background:var(--bg2)}
+  .foot-grid{display:grid;gap:26px;margin-bottom:28px}
+  @media(min-width:820px){.foot-grid{grid-template-columns:1.4fr 1fr 1fr}}
+  footer h4{margin:0 0 12px;font-size:13px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
+  footer .foot-links{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+  footer .foot-links a,footer .foot-links button{color:var(--muted);text-decoration:none;font-size:14.5px;background:none;border:0;padding:7px 0;cursor:pointer;font-family:inherit;text-align:left;min-height:36px;display:inline-flex;align-items:center}
+  footer .foot-links a:hover,footer .foot-links button:hover{color:var(--text)}
+  .foot-brand p{color:var(--muted);font-size:14px;max-width:22rem;margin:12px 0 0}
+  .disclaimer{border-top:1px solid var(--line);padding-top:22px;color:var(--faint);font-size:12.5px;display:grid;gap:10px}
+  .disclaimer p{margin:0}
+  /* Dialog */
+  dialog{background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:20px;max-width:min(620px,92vw);max-height:82vh;padding:0}
+  dialog::backdrop{background:rgba(2,12,8,.72)}
+  .dlg-body{padding:28px;overflow:auto;max-height:82vh}
+  .dlg-body h3{margin:0 40px 14px 0;font-size:21px}
+  .dlg-body h4{margin:20px 0 6px;font-size:15px}
+  .dlg-body p,.dlg-body li{color:var(--muted);font-size:14.5px}
+  .dlg-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);background:transparent;color:var(--text);font-size:17px;cursor:pointer}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="TRONVEX home">
+      <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 64 64"><path d="M10 14h44v11H40v27H28V25H10z" fill="#2fbf8f"/></svg></span>
+      <span>TRONVEX<small>USDT WALLET</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#networks">Networks</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn" href="https://muse.ai/s/usdt-wallet-xwr6x0w30xgpa4/3cpyGS1gZl0IB32EPCpZ1zSCGRsuXsBJwyPYxSsRnvU">Open Wallet</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="pill"><span class="dot" aria-hidden="true"></span> USDT · TRC20 · BEP20 · ERC20</span>
+        <h1>Your USDT,<br/>in one <span class="accent">secure wallet</span>.</h1>
+        <p class="tagline">SECURE · FAST · GLOBAL</p>
+        <p class="lede">TRONVEX is a simple USDT wallet for the networks you already use. Deposit with exact-amount auto-credit, transfer instantly to any TRONVEX user by UID, and manage your balance from your phone.</p>
+        <div class="cta-row">
+          <a class="btn" href="https://muse.ai/s/usdt-wallet-xwr6x0w30xgpa4/3cpyGS1gZl0IB32EPCpZ1zSCGRsuXsBJwyPYxSsRnvU">Open Wallet
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="#how">How deposits work</a>
+        </div>
+        <div class="hero-notes">
+          <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>From 5 USDT</span>
+          <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>No deposit or withdrawal fees</span>
+          <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Email-verified accounts</span>
+        </div>
+      </div>
+
+      <div class="phone-wrap" aria-hidden="true">
+        <div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="phone-head">
+              <span class="mark"><svg width="19" height="19" viewBox="0 0 64 64"><path d="M10 14h44v11H40v27H28V25H10z" fill="#2fbf8f"/></svg></span>
+              <span><b>TRONVEX</b><span>Main wallet · UID VX••••••</span></span>
+            </div>
+            <div class="balance">
+              <small>TOTAL BALANCE</small>
+              <div class="amt">•••• <em>USDT</em></div>
+              <div class="sub">Deposit · Withdraw · Transfer · Invest</div>
+            </div>
+            <div class="actions">
+              <div class="action"><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M5 20h14" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Deposit</div>
+              <div class="action"><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 20h14" stroke="#1aa67a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Withdraw</div>
+              <div class="action"><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M7 8h11m0 0-3.5-3.5M18 8l-3.5 3.5M17 16H6m0 0 3.5 3.5M6 16l3.5-3.5" stroke="#1aa67a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Transfer</div>
+              <div class="action"><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="m4 16 5-6 4 3 7-8m0 0h-5m5 0v5" stroke="#1aa67a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Invest</div>
+            </div>
+            <div class="net-row">
+              <div class="net-chip"><b>TRC20</b><span>TRON</span></div>
+              <div class="net-chip"><b>BEP20</b><span>BNB Chain</span></div>
+              <div class="net-chip"><b>ERC20</b><span>Ethereum</span></div>
+            </div>
+          </div>
+          <p class="phone-note">The TRONVEX wallet interface</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Features -->
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Everything your USDT needs</h2>
+        <p>One account, one balance, three networks — with the tools to move, grow and track your USDT.</p>
+      </div>
+      <div class="grid grid-3">
+        <article class="card">
+          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z" stroke="#2fbf8f" stroke-width="1.9" stroke-linejoin="round"/></svg></span>
+          <h3>Exact-amount auto deposit</h3>
+          <p>Start a deposit and TRONVEX gives you one exact amount to send. When that amount arrives on the right network, your balance is credited automatically — no screenshots, no waiting for manual approval.</p>
+        </article>
+        <article class="card">
+          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 8h11m0 0-3.5-3.5M18 8l-3.5 3.5M17 16H6m0 0 3.5 3.5M6 16l3.5-3.5" stroke="#2fbf8f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <h3>Instant transfer by UID</h3>
+          <p>Send USDT to any TRONVEX user with just their UID — no long wallet address to copy, no network fee between TRONVEX accounts, and it arrives straight away.</p>
+        </article>
+        <article class="card">
+          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.2 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21Z" stroke="#2fbf8f" stroke-width="1.9" stroke-linejoin="round"/></svg></span>
+          <h3>Daily bonus</h3>
+          <p>Open your wallet each day and claim a daily bonus that grows with your streak. Bonus funds unlock for withdrawal after your first successful deposit.</p>
+        </article>
+        <article class="card">
+          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.4" stroke="#2fbf8f" stroke-width="1.9"/><path d="M3 20c.8-3.2 3-4.8 6-4.8s5.2 1.6 6 4.8M16.5 5.2a3.4 3.4 0 0 1 0 5.9M18.6 15.5c1.5.7 2.4 2.1 2.9 4.5" stroke="#2fbf8f" stroke-width="1.9" stroke-linecap="round"/></svg></span>
+          <h3>Referral rewards</h3>
+          <p>Invite friends with your referral code. When someone you invited makes their first successful deposit, a referral reward is added to your wallet.</p>
+        </article>
+        <article class="card">
+          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 16 5-6 4 3 7-8m0 0h-5m5 0v5" stroke="#2fbf8f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <h3>7-day investment plans</h3>
+          <p>Put USDT to work in short 7-day plans from 5 USDT. Principal and any return stay locked until the plan matures. <span class="risk">Returns are not guaranteed — only invest what you can afford to lose.</span></p>
+        </article>
+        <article class="card">
+          <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12Z" stroke="#2fbf8f" stroke-width="1.9" stroke-linejoin="round"/><path d="M8.5 11h7M8.5 14h4.5" stroke="#2fbf8f" stroke-width="1.9" stroke-linecap="round"/></svg></span>
+          <h3>Support in the wallet</h3>
+          <p>Questions about a deposit or withdrawal? Open a support ticket inside your wallet and track the reply there, alongside your notifications and full transaction history.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Networks -->
+  <section id="networks" class="networks">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Three networks, one balance</h2>
+        <p>Deposit and withdraw USDT on the network that suits you. Whichever you choose, it lands in the same TRONVEX balance.</p>
+      </div>
+      <div class="grid grid-3">
+        <article class="card net-card">
+          <span class="badge">TRC20</span>
+          <h3>USDT on TRON</h3>
+          <p>The most widely used USDT network for everyday transfers.</p>
+          <ul>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Deposit &amp; withdraw</li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Fast confirmations</li>
+          </ul>
+        </article>
+        <article class="card net-card">
+          <span class="badge bep">BEP20</span>
+          <h3>USDT on BNB Smart Chain</h3>
+          <p>A popular, low-cost route for moving USDT between wallets and exchanges.</p>
+          <ul>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Deposit &amp; withdraw</li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Low network fees</li>
+          </ul>
+        </article>
+        <article class="card net-card">
+          <span class="badge erc">ERC20</span>
+          <h3>USDT on Ethereum</h3>
+          <p>The original USDT network, supported by wallets and exchanges everywhere.</p>
+          <ul>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Deposit &amp; withdraw</li>
+            <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Widely supported</li>
+          </ul>
+        </article>
+      </div>
+      <div class="warn" role="note">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z" stroke="#e8b34b" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="#e8b34b" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.15" fill="#e8b34b"/></svg>
+        <span><strong>Always match the network.</strong> Send TRC20 USDT only to a TRC20 address, BEP20 only to BEP20, and ERC20 only to ERC20. Crypto sent on the wrong network can be lost permanently.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>How a deposit works</h2>
+        <p>Three steps, and your balance updates by itself.</p>
+      </div>
+      <div class="steps">
+        <article class="step">
+          <span class="num">1</span>
+          <h3>Start your deposit</h3>
+          <p>In the wallet, tap <strong>Deposit</strong>, choose your network — TRC20, BEP20 or ERC20 — and enter an amount from 5 USDT.</p>
+        </article>
+        <article class="step">
+          <span class="num">2</span>
+          <h3>Send the exact amount</h3>
+          <p>TRONVEX shows one exact amount, for example <code>5.0427 USDT</code>, and the deposit address for that network. Send exactly that amount — the unique ending is how your deposit is recognised.</p>
+        </article>
+        <article class="step">
+          <span class="num">3</span>
+          <h3>Balance credited automatically</h3>
+          <p>When the exact amount arrives within the time window shown in the wallet, your TRONVEX balance is credited automatically and you get a notification.</p>
+        </article>
+      </div>
+      <p class="fine">Send only the exact amount shown, on the network you selected, before the timer in the wallet runs out. A different amount, the wrong network, or a late payment cannot be credited automatically and will need a support review. Withdrawals are paid to your own external wallet address on the network you choose.</p>
+    </div>
+  </section>
+
+  <!-- Security -->
+  <section id="security" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Built around your account</h2>
+        <p>Your balance, history and notifications belong to your account alone.</p>
+      </div>
+      <div class="sec-split">
+        <div class="card">
+          <ul class="check-list">
+            <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Email-verified sign-up.</b> Confirm your email to activate your account and receive your personal UID.</span></li>
+            <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Private by account.</b> Each account sees only its own balance, transactions and notifications.</span></li>
+            <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Full history.</b> Every deposit, withdrawal, transfer, bonus and plan is recorded in your wallet history.</span></li>
+            <li><span class="tick"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke="#2fbf8f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Clear locks.</b> Invested funds stay locked until a plan matures; bonus and referral funds unlock after your first successful deposit.</span></li>
+          </ul>
+        </div>
+        <div class="never">
+          <h3>TRONVEX will never ask for your private key or seed phrase.</h3>
+          <p>No one from TRONVEX — in the wallet, by email, or on social media — will ever ask for your private key, seed phrase or password. Anyone who does is trying to steal your funds. Keep them to yourself, always.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>What is TRONVEX?<span class="plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#2fbf8f" stroke-width="2.4" stroke-linecap="round"/></svg></span></summary>
+          <p class="answer">TRONVEX is a USDT wallet. You create an account with your email, receive a personal UID, and can deposit, withdraw, transfer and invest USDT on the TRC20, BEP20 and ERC20 networks.</p>
+        </details>
+        <details>
+          <summary>Which networks can I use?<span class="plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#2fbf8f" stroke-width="2.4" stroke-linecap="round"/></svg></span></summary>
+          <p class="answer">USDT on TRC20 (TRON), BEP20 (BNB Smart Chain) and ERC20 (Ethereum). Always send on the same network you selected in the wallet — crypto sent on the wrong network can be lost.</p>
+        </details>
+        <details>
+          <summary>What is the minimum deposit, and are there fees?<span class="plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#2fbf8f" stroke-width="2.4" stroke-linecap="round"/></svg></span></summary>
+          <p class="answer">Deposits start from 5 USDT. TRONVEX charges no deposit or withdrawal fee; your sending wallet or exchange may still charge its own network fee, so make sure the exact amount shown in TRONVEX is what arrives.</p>
+        </details>
+        <details>
+          <summary>Why must I send an exact amount?<span class="plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#2fbf8f" stroke-width="2.4" stroke-linecap="round"/></svg></span></summary>
+          <p class="answer">The unique ending of the amount (for example 5.0427 instead of 5) identifies your deposit, so it can be credited to your account automatically. Send the exact amount, on the selected network, within the time window shown in the wallet.</p>
+        </details>
+        <details>
+          <summary>How do I send USDT to another TRONVEX user?<span class="plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#2fbf8f" stroke-width="2.4" stroke-linecap="round"/></svg></span></summary>
+          <p class="answer">Tap Transfer in the wallet and enter the other user's UID and the amount. Internal transfers between TRONVEX accounts are instant and carry no network fee. Check the UID carefully before confirming.</p>
+        </details>
+        <details>
+          <summary>Are investment plans and bonuses guaranteed?<span class="plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#2fbf8f" stroke-width="2.4" stroke-linecap="round"/></svg></span></summary>
+          <p class="answer">No. Investment plans, daily bonuses and referral rewards carry risk and returns are never guaranteed. Invested funds are locked until the 7-day plan matures, and bonus or referral funds unlock for withdrawal after your first successful deposit. Never put in money you cannot afford to lose.</p>
+        </details>
+        <details>
+          <summary>How do I get help?<span class="plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#2fbf8f" stroke-width="2.4" stroke-linecap="round"/></svg></span></summary>
+          <p class="answer">Open a support ticket inside the wallet. Include the network, amount and transaction ID (TxID) for deposit or withdrawal questions so the team can find your transaction quickly. Never share your password, private key or seed phrase with anyone.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="cta">
+        <p class="tagline" style="margin-bottom:12px">SECURE · FAST · GLOBAL</p>
+        <h2>Start with TRONVEX today</h2>
+        <p>Create your free account, confirm your email, and make your first USDT deposit from 5 USDT.</p>
+        <a class="btn" href="https://muse.ai/s/usdt-wallet-xwr6x0w30xgpa4/3cpyGS1gZl0IB32EPCpZ1zSCGRsuXsBJwyPYxSsRnvU">Open Wallet
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#top" aria-label="TRONVEX home">
+          <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 64 64"><path d="M10 14h44v11H40v27H28V25H10z" fill="#2fbf8f"/></svg></span>
+          <span>TRONVEX<small>USDT WALLET</small></span>
+        </a>
+        <p>A secure USDT wallet for TRC20, BEP20 and ERC20 — deposit, transfer by UID, and manage your balance in one place.</p>
+      </div>
+      <nav aria-label="Wallet">
+        <h4>Wallet</h4>
+        <ul class="foot-links">
+          <li><a href="https://muse.ai/s/usdt-wallet-xwr6x0w30xgpa4/3cpyGS1gZl0IB32EPCpZ1zSCGRsuXsBJwyPYxSsRnvU">Open Wallet</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#networks">Networks</a></li>
+          <li><a href="#how">How deposits work</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Legal and help">
+        <h4>Legal &amp; help</h4>
+        <ul class="foot-links">
+          <li><button type="button" data-dialog="terms">Terms of Service</button></li>
+          <li><button type="button" data-dialog="privacy">Privacy Policy</button></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#security">Security</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="disclaimer">
+      <p><strong>Risk warning:</strong> Cryptocurrency is volatile and carries risk, including the possible loss of funds. Investment plans, bonuses and referral rewards are not guaranteed returns. TRONVEX is a wallet service, not a bank; balances are not insured deposits. Always double-check the network, address, exact amount and UID before sending — blockchain transactions cannot be reversed.</p>
+      <p>© 2026 TRONVEX · tronvex.site · Secure · Fast · Global</p>
+    </div>
+  </div>
+</footer>
+
+<dialog id="terms" aria-labelledby="terms-title">
+  <button class="dlg-close" type="button" data-close aria-label="Close">✕</button>
+  <div class="dlg-body">
+    <h3 id="terms-title">Terms of Service</h3>
+    <p>By creating a TRONVEX account you agree to these terms. If you do not agree, do not use the wallet.</p>
+    <h4>Your account</h4>
+    <p>You must register with an email address you control and confirm it to activate your account. You are responsible for keeping your password safe and for all activity on your account. One person should hold one account.</p>
+    <h4>Deposits and withdrawals</h4>
+    <p>Deposits are credited when the exact amount shown in the wallet arrives on the selected network (TRC20, BEP20 or ERC20) within the stated time window. Deposits of a different amount, on the wrong network, or after the window may not be credited automatically and may require review. Withdrawals are sent to the external address and network you provide; transactions on a blockchain cannot be reversed, so check every detail before confirming.</p>
+    <h4>Transfers, bonuses and plans</h4>
+    <p>Internal transfers by UID are final once confirmed. Daily bonuses, referral rewards and promo rewards may be locked until you make a first successful deposit, and may be changed or withdrawn at any time. Investment plans lock your funds until maturity; returns are not guaranteed and you may lose some or all of the amount invested.</p>
+    <h4>Fair use</h4>
+    <p>You must not use TRONVEX for unlawful activity, fraud, or abuse of bonuses and referrals. Accounts involved in abuse may be restricted or closed and related rewards removed.</p>
+    <h4>Availability and liability</h4>
+    <p>The service is provided as available; maintenance, network congestion or third-party failures can delay deposits and withdrawals. To the extent permitted by law, TRONVEX is not liable for losses caused by wrong addresses, wrong networks, or events outside its control.</p>
+  </div>
+</dialog>
+
+<dialog id="privacy" aria-labelledby="privacy-title">
+  <button class="dlg-close" type="button" data-close aria-label="Close">✕</button>
+  <div class="dlg-body">
+    <h3 id="privacy-title">Privacy Policy</h3>
+    <p>This policy explains what TRONVEX collects and why.</p>
+    <h4>What we collect</h4>
+    <p>Your email address, account details such as your UID and display name, your wallet balance and transaction history, and messages you send through support tickets.</p>
+    <h4>How we use it</h4>
+    <p>To operate your account, credit deposits, process withdrawals and transfers, send account notifications such as email confirmation, prevent fraud and abuse, and answer support requests.</p>
+    <h4>What we never ask for</h4>
+    <p>TRONVEX never asks for your private key, seed phrase or the password of any external wallet or exchange. Your TRONVEX password is stored hashed, never in plain text.</p>
+    <h4>Sharing</h4>
+    <p>We do not sell your personal data. Data is shared only with the service providers needed to run the wallet (such as hosting, database and email delivery), or where required by law.</p>
+    <h4>Your choices</h4>
+    <p>You can contact support inside the wallet to ask about, correct, or request deletion of your account data, subject to records we must keep for security and legal reasons.</p>
+  </div>
+</dialog>
+
+<script>
+  (function () {
+    var openers = document.querySelectorAll("[data-dialog]");
+    openers.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var dlg = document.getElementById(btn.getAttribute("data-dialog"));
+        if (dlg && typeof dlg.showModal === "function") dlg.showModal();
+      });
+    });
+    document.querySelectorAll("dialog").forEach(function (dlg) {
+      var close = dlg.querySelector("[data-close]");
+      if (close) close.addEventListener("click", function () { dlg.close(); });
+      dlg.addEventListener("click", function (e) {
+        var r = dlg.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+      });
+    });
+    // One FAQ open at a time
+    var faqs = document.querySelectorAll(".faq details");
+    faqs.forEach(function (d) {
+      d.addEventListener("toggle", function () {
+        if (d.open) faqs.forEach(function (o) { if (o !== d) o.open = false; });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
