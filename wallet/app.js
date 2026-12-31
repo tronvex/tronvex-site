@@ -441,31 +441,115 @@ function transferView(){
     toast('✅ Transfer sent','Transfer completed instantly.');go('home');};
 }
 async function investView(){
+  await sb.rpc('settle_investments').then(()=>{},()=>{});
+  await refreshProfile();
   const{data:inv}=await sb.from('investments').select('*').eq('user_id',me.id)
-    .order('created_at',{ascending:false}).limit(10);
-  let plan=PLANS[0];
-  shell(`<h2>Invest · 7-day plans</h2><div class="card">
-    ${PLANS.map((p,i)=>`<button class="plan ${i===0?'on':''}" data-i="${i}">
-      <b>${p.name}</b> · +${p.pct}% in 7 days<br><small class="mut">${p.min}–${p.max} USDT</small></button>`).join('')}
-    <label>Amount (USDT)</label><input id="i-amt" type="number" step="any" value="100">
-    <div class="chips">${[5,20,50,100,500].map(a=>`<button data-iamt="${a}">${a}</button>`).join('')}</div><div id="i-calc" class="center" style="margin-top:12px"></div>
+    .order('created_at',{ascending:false}).limit(20);
+  const list=inv||[], active=list.filter(i=>i.status==='active');
+  const invested=active.reduce((s,i)=>s+Number(i.amount||0),0);
+  const dailyTotal=active.reduce((s,i)=>s+Number(i.amount||0)*Number(i.percent||0)/100/7,0);
+  const available=Math.max(0,Number(profile.balance||0)-invested);
+  let plan=PLANS[0], shownProfit=0, animId=null;
+  const dayMs=864e5, now=Date.now();
+  const invCard=i=>{
+    const amt=Number(i.amount||0), pct=Number(i.percent||0), profit=amt*pct/100;
+    const start=new Date(i.created_at).getTime(), end=new Date(i.matures_at).getTime();
+    const span=Math.max(dayMs,end-start), elapsed=Math.min(span,Math.max(0,now-start));
+    const days=Math.min(7,Math.floor(elapsed/dayMs)), pctDone=Math.round(elapsed/span*100);
+    const accrued=i.status==='completed'?profit:profit*days/7;
+    const claimed=Number(i.claimed_profit||0);
+    const claimable=i.status==='active'?Math.max(0,accrued-claimed):0;
+    return `<div class="inv-item">
+      <div class="inv-item-top"><div><b>${esc(i.plan||'Plan')}</b> <span class="inv-pct">+${pct}% · 7 days</span>
+      <small class="mut">${fmt(amt)} USDT · Payout ${fmt(amt+profit)} USDT</small></div>${chip(i.status)}</div>
+      <div class="inv-bar"><i style="width:${i.status==='completed'?100:pctDone}%"></i></div>
+      <div class="inv-meta"><span>Day ${i.status==='completed'?7:days} of 7 · ${i.status==='completed'?100:pctDone}%</span>
+      <span>${i.status==='completed'?'Completed':'Matures '+new Date(end).toLocaleDateString()}</span></div>
+      <div class="inv-nums"><div><small>Daily profit</small><b>+${fmt(profit/7)}</b></div>
+      <div><small>Accrued</small><b>+${fmt(accrued)}</b></div>
+      <div><small>Claimed</small><b>${fmt(claimed)}</b></div></div>
+      ${i.status==='active'?`<button class="btn btn2 inv-claim" data-claim="${esc(i.id)}" ${claimable<0.000001?'disabled':''}>
+        ${claimable>=0.000001?'Claim daily profit · +'+fmt(claimable)+' USDT':'Daily profit claimed · next tomorrow'}</button>`:''}
+    </div>`;};
+  shell(`<h2>Invest</h2>
+  <div class="inv-summary">
+    <div><small>Available</small><b>${fmt(available)} <span>USDT</span></b></div>
+    <div><small>Invested</small><b>${fmt(invested)} <span>USDT</span></b></div>
+    <div><small>Daily profit</small><b class="inv-green">+${fmt(dailyTotal)} <span>USDT</span></b></div>
+  </div>
+  <div class="card inv-card">
+    <div class="inv-plans">${PLANS.map((p,i)=>`<button class="plan ${i===0?'on':''}" data-i="${i}" aria-pressed="${i===0}">
+      <span class="plan-check">✓</span><b>${p.name}</b><span class="plan-pct">+${p.pct}%</span>
+      <small>7 days · ${p.min.toLocaleString()}–${p.max.toLocaleString()} USDT</small></button>`).join('')}</div>
+    <label>Amount (USDT)</label>
+    <input id="i-amt" type="number" step="any" value="100" inputmode="decimal">
+    <input id="i-slider" class="inv-slider" type="range" min="5" max="150" step="1" value="100" aria-label="Investment amount">
+    <div class="inv-range"><span id="i-min">5 USDT</span><span id="i-max">150 USDT</span></div>
+    <div class="chips" id="i-chips"></div>
+    <div class="inv-hero">
+      <small id="i-hero-label">STARTER · +4% IN 7 DAYS</small>
+      <div class="inv-hero-amt">+<span id="i-profit">0.00</span> <span>USDT</span></div>
+      <div class="inv-hero-grid">
+        <div><small>Daily profit</small><b id="i-daily">+0.00 USDT</b></div>
+        <div><small>Total payout</small><b id="i-payout">0.00 USDT</b></div>
+        <div><small>End date</small><b id="i-end"></b></div>
+      </div>
+    </div>
     <button class="btn" id="i-go">Start investment</button><div id="i-msg"></div>
-    <p class="mut" style="margin-top:10px">Principal and profit stay locked until the 7-day term ends. Returns are not guaranteed and carry risk.</p></div>
-    <h2>My investments</h2><div class="card">
-    ${(inv||[]).length?inv.map(i=>`<div class="row"><div class="grow"><b>${esc(i.plan)}</b> ${fmt(i.amount)} USDT +${i.percent}%<br>
-      <small class="mut">Matures ${new Date(i.matures_at).toLocaleDateString()}</small></div>${chip(i.status)}</div>`).join('')
-      :'<p class="mut">No investments yet.</p>'}</div>`);
-  const calc=()=>{const a=Number($('#i-amt').value)||0,profit=a*plan.pct/100;
-    $('#i-calc').innerHTML=`<div class="bigamt">+${fmt(profit)} USDT</div>
-    <p class="mut">Daily profit +${fmt(profit/7)} USDT · Total payout ${fmt(a+profit)} USDT<br>Matures ${new Date(Date.now()+7*864e5).toLocaleDateString()}</p>`;};
-  document.querySelectorAll('.plan').forEach(b=>b.onclick=()=>{plan=PLANS[+b.dataset.i];
-    document.querySelectorAll('.plan').forEach(x=>x.classList.toggle('on',x===b));calc();});
-  document.querySelectorAll('[data-iamt]').forEach(b=>b.onclick=()=>{$('#i-amt').value=b.dataset.iamt;calc();});
-  $('#i-amt').oninput=calc;calc();
+    <p class="mut inv-note">Principal stays locked until the 7-day term ends. Daily profit can be claimed as it accrues. Returns are not guaranteed and carry risk.</p>
+  </div>
+  <h2>My investments</h2><div class="card">
+    ${list.length?list.map(invCard).join(''):'<p class="mut">No investments yet. Choose a plan above to start.</p>'}
+  </div>`);
+  const amtEl=$('#i-amt'), slider=$('#i-slider');
+  const chipVals=()=>[...new Set([plan.min,Math.round(plan.min+(plan.max-plan.min)*.25),
+    Math.round(plan.min+(plan.max-plan.min)*.5),Math.round(plan.min+(plan.max-plan.min)*.75),plan.max])];
+  const renderChips=()=>{$('#i-chips').innerHTML=chipVals().map(a=>
+    `<button data-iamt="${a}" class="${Number(amtEl.value)===a?'on':''}">${a.toLocaleString()}</button>`).join('');
+    document.querySelectorAll('[data-iamt]').forEach(b=>b.onclick=()=>{amtEl.value=b.dataset.iamt;calc();});};
+  const calc=()=>{
+    const a=Number(amtEl.value)||0, profit=a*plan.pct/100;
+    slider.min=plan.min;slider.max=plan.max;slider.step=plan.max>500?10:1;
+    slider.value=Math.min(plan.max,Math.max(plan.min,a||plan.min));
+    slider.style.setProperty('--fill',((slider.value-plan.min)/(plan.max-plan.min)*100)+'%');
+    $('#i-min').textContent=plan.min.toLocaleString()+' USDT';
+    $('#i-max').textContent=plan.max.toLocaleString()+' USDT';
+    $('#i-hero-label').textContent=(plan.name+' · +'+plan.pct+'% in 7 days').toUpperCase();
+    $('#i-daily').textContent='+'+fmt(profit/7)+' USDT';
+    $('#i-payout').textContent=fmt(a+profit)+' USDT';
+    $('#i-end').textContent=new Date(Date.now()+7*dayMs).toLocaleDateString();
+    cancelAnimationFrame(animId);
+    const from=shownProfit,t0=performance.now();
+    const tick=t=>{const k=Math.min(1,(t-t0)/450),e=1-Math.pow(1-k,3);
+      shownProfit=from+(profit-from)*e;$('#i-profit').textContent=fmt(shownProfit);
+      if(k<1)animId=requestAnimationFrame(tick);};
+    animId=requestAnimationFrame(tick);
+    const valid=a>=plan.min&&a<=plan.max&&a<=available;
+    $('#i-go').disabled=!valid;
+    $('#i-msg').innerHTML=a>available?'<p class="err">Insufficient available balance.</p>'
+      :(a<plan.min||a>plan.max)?`<p class="err">Amount must be ${plan.min.toLocaleString()}–${plan.max.toLocaleString()} USDT for ${plan.name}.</p>`:'';
+    renderChips();
+  };
+  document.querySelectorAll('.plan').forEach(b=>b.onclick=()=>{
+    plan=PLANS[+b.dataset.i];
+    document.querySelectorAll('.plan').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});
+    let a=Number(amtEl.value)||plan.min;
+    amtEl.value=Math.min(plan.max,Math.max(plan.min,a));
+    calc();});
+  amtEl.oninput=calc;
+  slider.oninput=()=>{amtEl.value=slider.value;calc();};
+  calc();
   $('#i-go').onclick=async()=>{
-    const{error}=await sb.rpc('invest',{p_plan:plan.name,p_amount:Number($('#i-amt').value)});
-    if(error){$('#i-msg').innerHTML='<p class="err">'+esc(error.message)+'</p>';return;}
-    toast('Investment started','Your 7-day plan is active.');investView();};
+    const btn=$('#i-go');btn.disabled=true;btn.textContent='Starting…';
+    const{error}=await sb.rpc('invest',{p_plan:plan.name,p_amount:Number(amtEl.value)});
+    if(error){$('#i-msg').innerHTML='<p class="err">'+esc(error.message)+'</p>';
+      btn.disabled=false;btn.textContent='Start investment';return;}
+    toast('Investment started','Your 7-day '+plan.name+' plan is active.');investView();};
+  document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;const old=b.textContent;b.textContent='Claiming…';
+    const{data,error}=await sb.rpc('claim_investment_profit',{p_id:b.dataset.claim});
+    if(error){toast('Daily claim',error.message);b.disabled=false;b.textContent=old;return;}
+    toast('✅ Daily profit claimed','+'+fmt(data)+' USDT credited to your balance.');investView();});
 }
 async function bonusView(){
   await refreshProfile();
