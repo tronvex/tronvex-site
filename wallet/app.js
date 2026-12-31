@@ -80,7 +80,7 @@ async function loadTicker(){
 function authView(mode){
   stopTimers(); mode=mode||'login';
   const ref=new URLSearchParams(location.search).get('ref')||'';
-  app.innerHTML=`<div class="auth">
+  app.innerHTML=`<div class="auth"><div class="auth-inner">
   <button class="iconbtn theme-btn" id="theme-btn" aria-label="Toggle theme">${icon(theme==='dark'?'sun':'moon',20)}</button>
   <div class="brand"><div class="logo">T</div><h1>TRONVEX</h1>
   <div class="sub">SECURE · FAST · GLOBAL</div></div>
@@ -89,7 +89,7 @@ function authView(mode){
   <button id="t-signup" class="${mode==='signup'?'on':''}">Sign up</button></div>
   <div id="auth-body"></div></div>
   <p class="mut center auth-foot">USDT wallet · TRC20 · BEP20 · ERC20<br>
-  <a href="../">tronvex.site</a> · <button class="link" id="terms-link">Terms</button> · <button class="link" id="privacy-link">Privacy</button></p></div>`;
+  <a class="site-link" href="../">tronvex.site</a> · <button class="link" id="terms-link">Terms</button> · <button class="link" id="privacy-link">Privacy</button></p></div></div>`;
   $('#theme-btn').onclick=toggleTheme;
   const legal=(t,b)=>{const m=document.createElement('div');m.className='modal';
     m.innerHTML=`<div class="sheet"><h3>${t}</h3><p class="mut">${b}</p><button class="btn" id="legal-ok">Done</button></div>`;
@@ -99,10 +99,15 @@ function authView(mode){
   $('#t-login').onclick=()=>authView('login');
   $('#t-signup').onclick=()=>authView('signup');
   const b=$('#auth-body');
+  const wirePw=()=>b.querySelectorAll('.pw-eye').forEach(btn=>{btn.innerHTML=icon('eye',20);
+    btn.onclick=()=>{const inp=document.getElementById(btn.dataset.pw);const show=inp.type==='password';
+      inp.type=show?'text':'password';btn.innerHTML=icon(show?'eyeOff':'eye',20);
+      btn.setAttribute('aria-label',show?'Hide password':'Show password');inp.focus();};});
   if(mode==='forgot'){
-    b.innerHTML=`<h3>Reset password</h3><label>Email</label><input id="f-email" type="email">
+    b.innerHTML=`<h3>Reset password</h3><label>Email</label><input id="f-email" type="email" placeholder="you@example.com" autocomplete="email">
     <button class="btn" id="f-go">Send reset email</button><div id="f-msg"></div>
     <button class="link" id="f-back">← Back to log in</button>`;
+    wirePw();
     $('#f-back').onclick=()=>authView('login');
     $('#f-go').onclick=async()=>{const{error}=await sb.auth.resetPasswordForEmail(
       $('#f-email').value.trim(),{redirectTo:location.origin+location.pathname});
@@ -111,13 +116,14 @@ function authView(mode){
     return;
   }
   if(mode==='signup'){
-    b.innerHTML=`<label>Full name</label><input id="s-name" autocomplete="name">
-    <label>Email</label><input id="s-email" type="email" autocomplete="email">
-    <label>Password</label><input id="s-pass" type="password" autocomplete="new-password">
-    <label>Referral code (optional)</label><input id="s-ref" value="${esc(ref)}">
+    b.innerHTML=`<label>Full name</label><input id="s-name" placeholder="Your full name" autocomplete="name">
+    <label>Email</label><input id="s-email" type="email" placeholder="you@example.com" autocomplete="email">
+    <label>Password</label><div class="pw-wrap"><input id="s-pass" type="password" placeholder="Create a password" autocomplete="new-password"><button type="button" class="pw-eye" data-pw="s-pass" aria-label="Show password"></button></div>
+    <label>Referral code (optional)</label><input id="s-ref" placeholder="VX100001" value="${esc(ref)}">
     <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="s-agree" style="width:auto;margin-top:2px">
     <span>I agree to the Terms of Service and Privacy Policy. Deposits use exact amounts within 19 minutes; withdrawals are processed manually.</span></label>
     <button class="btn" id="s-go">Create account</button><div id="s-msg"></div>`;
+    wirePw();
     $('#s-go').onclick=async()=>{
       if(!$('#s-agree').checked){$('#s-msg').innerHTML='<p class="err">Please accept the Terms to continue.</p>';return;}
       const btn=$('#s-go');btn.disabled=true;btn.textContent='Creating…';
@@ -134,10 +140,11 @@ function authView(mode){
     };
     return;
   }
-  b.innerHTML=`<label>Email</label><input id="l-email" type="email" autocomplete="email">
-  <label>Password</label><input id="l-pass" type="password" autocomplete="current-password">
+  b.innerHTML=`<label>Email</label><input id="l-email" type="email" placeholder="you@example.com" autocomplete="email">
+  <label>Password</label><div class="pw-wrap"><input id="l-pass" type="password" placeholder="Enter your password" autocomplete="current-password"><button type="button" class="pw-eye" data-pw="l-pass" aria-label="Show password"></button></div>
   <button class="btn" id="l-go">Log in</button><div id="l-msg"></div>
   <button class="link" id="l-forgot">Forgot password?</button>`;
+  wirePw();
   $('#l-forgot').onclick=()=>authView('forgot');
   const go=async()=>{const btn=$('#l-go');btn.disabled=true;btn.textContent='Logging in…';
     const{error}=await sb.auth.signInWithPassword({email:$('#l-email').value.trim(),password:$('#l-pass').value});

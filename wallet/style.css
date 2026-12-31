@@ -133,3 +133,22 @@ html[data-theme="dark"] .addr{background:#173a2d}
 html[data-theme="dark"] .net button{background:#173a2d;color:var(--ink)}
 html[data-theme="dark"] .net button.on{background:var(--grn);color:#fff}
 html[data-theme="dark"] .view-all{background:#173a2d}
+/* ===== login polish: centered compact ===== */
+.auth{display:flex;align-items:center;justify-content:center;min-height:100dvh;padding:24px 18px}
+.auth-inner{width:100%;max-width:420px;margin:auto;position:relative}
+.auth .theme-btn{top:-6px;right:0}
+.brand{margin-top:0}
+.brand .logo{width:58px;height:58px;font-size:32px;border-radius:17px;margin-bottom:14px}
+.auth h1{font-size:30px}
+.sub{margin-bottom:20px}
+.auth-card{padding:20px 18px}
+.auth-foot{margin-top:16px;font-size:13px}
+.auth-foot a.site-link,.auth-foot a.site-link:visited{color:var(--grn);font-weight:700;text-decoration:none}
+.auth-foot a.site-link:hover{text-decoration:underline}
+input::placeholder{color:#9db3a8}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:52px}
+.pw-eye{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--mut)}
+.pw-eye:hover{color:var(--grn);background:var(--mint)}
+.pw-eye:active{transform:translateY(-50%) scale(.96)}
+@media (max-height:640px){.auth{align-items:flex-start;padding-top:18px}.brand .logo{width:48px;height:48px;font-size:27px}}
