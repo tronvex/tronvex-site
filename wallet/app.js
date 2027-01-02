@@ -7,8 +7,8 @@ const SB_KEY='sb_publishable_UL7xkmjv3WDq8tOQvE8ajw_vsJIO_Zm';
 const ADDRESSES={TRC20:'TLPVBmQnS6VTV7MwzLzYy7EjUKqsKob7hs',
   BEP20:'0xe4484af8794b0fe2eccf433f7da7ac81935fc4a0',
   ERC20:'0xe4484af8794b0fe2eccf433f7da7ac81935fc4a0'};
-const PLANS=[{name:'Starter',pct:4,min:5,max:150},{name:'Growth',pct:6,min:150,max:500},
-  {name:'Pro',pct:8,min:500,max:1500},{name:'Elite',pct:12,min:1500,max:5000}];
+const PLANS=[{name:'Starter',pct:150,min:5,max:150},{name:'Growth',pct:150,min:150,max:500},
+  {name:'Pro',pct:150,min:500,max:1500},{name:'Elite',pct:150,min:1500,max:5000}];
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
 const $=s=>document.querySelector(s), app=$('#app');
 let me=null, profile=null, page='home', hideBal=false, pollTimer=null, cdTimer=null;
@@ -83,7 +83,6 @@ async function loadTicker(){
   const get=(k,s)=>{const v=res[k];if(!v)return null;const p=parseFloat(v.c[0]),o=parseFloat(v.o);
    return{s,p:p.toLocaleString('en-US',{maximumFractionDigits:p<10?4:2}),c:o?(p-o)/o*100:0};};
   const d=[get('USDTZUSD','USDT'),get('XXBTZUSD','BTC'),get('XETHZUSD','ETH')].filter(Boolean);
-  // BNB/TRX not on Kraken USD pairs everywhere: static fallback labels appended
   d.push({s:'BNB',p:'—',c:0},{s:'TRX',p:'—',c:0});
   if(d.length>2){tickerCache=d;render(d);}
  }catch(e){if(!tickerCache)render([{s:'USDT',p:'1.00',c:0},{s:'BTC',p:'—',c:0},{s:'ETH',p:'—',c:0},{s:'BNB',p:'—',c:0},{s:'TRX',p:'—',c:0}]);}
@@ -414,7 +413,7 @@ async function withdrawView(){
   const updAfter=()=>{const a=Number($('#w-amt').value)||0;$('#w-after').textContent=fmt(Math.max(0,Number(profile.balance)-a))+' USDT';};
   $('#w-amt').oninput=updAfter;
   document.querySelectorAll('[data-pct]').forEach(b=>b.onclick=()=>{$('#w-amt').value=(Number(profile.balance)*+b.dataset.pct/100).toFixed(2);updAfter();});
-  document.querySelectorAll('[data-saved]').forEach(b=>b.onclick=()=>{$('#w-addr').value=b.dataset.saved;net=b.dataset.net;document.querySelectorAll('#w-net button').forEach(x=>x.classList.toggle('on',x.dataset.n===net));});
+  document.querySelectorAll('[data-saved]').forEach(b=>b.onclick=()=>{$('#w-addr').value=b.dataset.saved;net=b.dataset.net;document.querySelectorAll('#w-net button').forEach(x=>x.classList.toggle('on',x===net));});
   $('#w-go').onclick=async()=>{
     const amt=Number($('#w-amt').value),addr=$('#w-addr').value.trim();
     if(amt<5){$('#w-msg').innerHTML='<p class="err">Minimum withdrawal: 5.00 USDT</p>';return;}
@@ -487,7 +486,7 @@ async function investView(){
     <div class="inv-range"><span id="i-min">5 USDT</span><span id="i-max">150 USDT</span></div>
     <div class="chips" id="i-chips"></div>
     <div class="inv-hero">
-      <small id="i-hero-label">STARTER · +4% IN 7 DAYS</small>
+      <small id="i-hero-label">STARTER · +150% IN 7 DAYS</small>
       <div class="inv-hero-amt">+<span id="i-profit">0.00</span> <span>USDT</span></div>
       <div class="inv-hero-grid">
         <div><small>Daily profit</small><b id="i-daily">+0.00 USDT</b></div>
@@ -780,7 +779,7 @@ async function adminView(){
       ${netLogo(d.network,34)} <b>${trimAmt(d.exact_amount)} USDT</b> ${esc(d.network)}<br>
       <small class="mut">${esc(d.uid)} · ${new Date(d.created_at).toLocaleString()}</small></div>
       ${chip(displayStatus(d))}
-      ${d.status!=='completed'?`<button class="link" data-credit="${d.id}">Manual credit</button>`:''}</div>`).join('')
+      ${d.status!=='completed'?`<button class="link" data-credit="${d.id}">Credit</button>`:''}</div>`).join('')
       :'<p class="mut">No deposits.</p>'}</div>
   <div class="card" data-sec="promo"><h3>Promo code</h3>
     <label>Code</label><input id="pr-code"><label>Reward (USDT)</label><input id="pr-reward" type="number" step="any">
@@ -796,14 +795,13 @@ async function adminView(){
       ${chip(t.status)}<button class="link" data-aticket="${t.id}">Open</button></div>`).join('')
       :'<p class="mut">No tickets.</p>'}</div><div id="adm-thread"></div>`;
 
-  // extra sections + menu grid (one section at a time)
   const expiredDeps=(deps||[]).filter(d=>displayStatus(d)==='expired');
   $('#adm-body').insertAdjacentHTML('beforeend',`
   <div class="card" data-sec="issues"><h3>Issues</h3>
     <div class="kv"><span>Pending payouts</span><b>${pendingW.length}</b></div>
     <div class="kv"><span>Open support tickets</span><b>${(tickets||[]).filter(t=>t.status==='open').length}</b></div>
     <div class="kv"><span>Expired deposits (review)</span><b>${expiredDeps.length}</b></div>
-    <p class="mut">Late or wrong-amount deposits: credit manually from Deposits only after confirming arrival in Bybit.</p></div>
+    <p class="mut">Late or wrong-amount deposits: credit from Deposits only after confirming arrival in Bybit.</p></div>
   <div class="card" data-sec="resets"><h3>Resets</h3>
     <p class="mut">Password resets are sent by email from noreply@tronvex.site (Forgot password). No manual codes needed.</p></div>
   <div class="card" data-sec="addresses"><h3>Official deposit addresses</h3>
@@ -815,7 +813,7 @@ async function adminView(){
     <div class="kv"><span>Minimum withdrawal</span><b>5 USDT</b></div>
     <div class="kv"><span>Daily withdrawal limit</span><b>1,000 USDT</b></div>
     <div class="kv"><span>Referral reward</span><b>3 USDT</b></div>
-    <div class="kv"><span>Networks</span><b>${netLogo('TRC20',20)} TRC20 · ${netLogo('BEP20',20)} BEP20 · ${netLogo('ERC20',20)} ERC20 on</b></div><p class="mut">Plan percentages: Starter 4% · Growth 6% · Pro 8% · Elite 12% (7 days).</p></div>
+    <div class="kv"><span>Networks</span><b>${netLogo('TRC20',20)} TRC20 · ${netLogo('BEP20',20)} BEP20 · ${netLogo('ERC20',20)} ERC20 on</b></div><p class="mut">Plan percentages: Starter 150% · Growth 150% · Pro 150% · Elite 150% (7 days).</p></div>
   <div class="card maint-card" data-sec="overview"><h3>Maintenance mode</h3>
     <p class="mut">Pause deposits, withdrawals, transfers, invest and bonus for normal users.</p>
     <button class="btn btn2" id="maint-btn">Maintenance: OFF</button></div>
