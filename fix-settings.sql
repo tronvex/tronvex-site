@@ -1,7 +1,7 @@
 -- TRONVEX correct Settings values. Run once in Supabase SQL Editor.
 -- Idempotent. Intended: min deposit 5, min withdraw 5, fees 0,
--- daily withdrawal max 1000, referral 3, plans Starter 4% / Growth 6% /
--- Pro 8% / Elite 12%, all 7 days.
+-- daily withdrawal max 1000, referral 3, plans Starter 150% / Growth 150% /
+-- Pro 150% / Elite 150%, all 7 days.
 insert into public.app_settings(key,value) values
   ('min_deposit','5'),
   ('min_withdrawal','5'),
