@@ -1,22 +1,9 @@
 -- ============================================================
 -- TRONVEX ADMIN FULL FIX — run ONCE in Supabase Dashboard >
 -- SQL Editor (project qufhwukquejtkcmnuumu). Idempotent and
--- non-destructive: safe to re-run. Makes EVERY Admin action
--- work on tronvex.site: Overview, Users, Deposits manual
--- credit, Withdrawals accept/cancel, Issues, Support reply,
--- Announce, Resets, Addresses, Audit, Freeze, Adjust,
--- Settings (min deposit, bonus, referral, plans, withdrawal
--- limits, network on/off, maintenance), Promo create/edit.
+-- non-destructive: safe to re-run.
 -- ============================================================
 
--- ============================================================
--- TRONVEX standalone wallet (tronvex.site/wallet) — ONE-TIME SETUP
--- Run this whole file once in Supabase Dashboard > SQL Editor
--- (project qufhwukquejtkcmnuumu). Safe to re-run.
--- Adds: profile auto-creation (VX UID), withdrawals, transfers,
--- invest, daily bonus, promo, support messages, saved addresses,
--- admin adjust/freeze/users, referral reward on first deposit.
--- ============================================================
 create extension if not exists pgcrypto;
 
 -- ---------- extra tables ----------
@@ -77,8 +64,9 @@ insert into public.app_settings(key,value) values
  ('min_deposit','5'),('min_withdrawal','5'),('daily_withdrawal_max','1000'),
  ('referral_reward','3'),
  ('bonus_amounts','[0.05,0.10,0.15,0.20,0.30,0.40,1.00]'),
- ('networks','{"TRC20":{"deposit":true,"withdraw":true},"BEP20":{"deposit":true,"withdraw":true},"ERC20":{"deposit":true,"withdraw":true}}')
-on conflict (key) do nothing;
+ ('networks','{"TRC20":{"deposit":true,"withdraw":true},"BEP20":{"deposit":true,"withdraw":true},"ERC20":{"deposit":true,"withdraw":true}}'),
+ ('plans','[{"id":"starter","pct":150,"min":5,"max":150},{"id":"growth","pct":150,"min":150,"max":500},{"id":"pro","pct":150,"min":500,"max":1500},{"id":"elite","pct":150,"min":1500,"max":5000}]')
+on conflict (key) do update set value=excluded.value where public.app_settings.key='plans';
 
 -- ---------- helpers ----------
 create or replace function public.is_admin() returns boolean
@@ -127,7 +115,6 @@ begin
          'DEP-'||upper(substr(v_order.id::text,1,8)));
   perform public.notify(v_order.user_id,'✅ Successful deposit',
     '+'||v_order.exact_amount::text||' USDT has been credited to your balance.');
-  -- first qualifying deposit: unlock promo_locked into balance + pay referrer once
   if v_prof.first_deposit_at is null and v_order.exact_amount>=5 then
     if v_prof.promo_locked>0 then
       update public.profiles set balance=balance+promo_locked,promo_locked=0 where id=v_prof.id;
@@ -159,7 +146,7 @@ language sql stable security definer set search_path=public as $$
                  where user_id=p_user and status='active'),0))
 $$;
 
--- ---------- withdrawal request (manual payout by owner) ----------
+-- ---------- withdrawal request ----------
 create or replace function public.request_withdrawal(p_amount numeric,p_network text,p_address text)
 returns public.withdrawals language plpgsql security definer set search_path=public as $$
 declare v public.profiles; w public.withdrawals; v_today numeric;
@@ -218,7 +205,7 @@ begin
 end $$;
 grant execute on function public.transfer_by_uid(text,numeric) to authenticated;
 
--- ---------- invest (7-day plans) ----------
+-- ---------- invest (7-day plans — 150% across all tiers) ----------
 alter table public.investments add column if not exists claimed_profit numeric(18,6) not null default 0;
 alter table public.investments add column if not exists last_profit_claim_at timestamptz;
 create or replace function public.invest(p_plan text,p_amount numeric)
@@ -227,19 +214,19 @@ declare v public.profiles; inv public.investments; v_pct numeric; v_min numeric;
 begin
   select * into v from public.profiles where id=auth.uid() for update;
   if v.frozen then raise exception 'Your account is temporarily restricted. Please contact TRONVEX Support.'; end if;
-  select case p_plan when 'Starter' then 4 when 'Growth' then 6 when 'Pro' then 8 when 'Elite' then 12 end,
-         case p_plan when 'Starter' then 5 when 'Growth' then 150 when 'Pro' then 500 when 'Elite' then 1500 end,
-         case p_plan when 'Starter' then 150 when 'Growth' then 500 when 'Pro' then 1500 when 'Elite' then 5000 end
+  select case lower(p_plan) when 'starter' then 150 when 'growth' then 150 when 'pro' then 150 when 'elite' then 150 end,
+         case lower(p_plan) when 'starter' then 5 when 'growth' then 150 when 'pro' then 500 when 'elite' then 1500 end,
+         case lower(p_plan) when 'starter' then 150 when 'growth' then 500 when 'pro' then 1500 when 'elite' then 5000 end
     into v_pct,v_min,v_max;
   if v_pct is null or p_amount<v_min or p_amount>v_max then
     raise exception 'Amount is outside this plan range.'; end if;
   if public.available_balance(v.id) < p_amount then raise exception 'Insufficient available balance.'; end if;
   insert into public.investments(user_id,plan,amount,percent,matures_at)
-  values(v.id,p_plan,p_amount,v_pct,now()+interval '7 days') returning * into inv;
+  values(v.id,initcap(lower(p_plan)),p_amount,v_pct,now()+interval '7 days') returning * into inv;
   insert into public.transactions(user_id,type,amount,status,reference)
   values(v.id,'investment',-p_amount,'completed','INV-'||upper(substr(inv.id::text,1,8)));
   perform public.notify(v.id,'📈 Investment started',
-    p_amount::text||' USDT in '||p_plan||' plan for 7 days.');
+    p_amount::text||' USDT in '||initcap(lower(p_plan))||' plan (150%) for 7 days.');
   return inv;
 end $$;
 grant execute on function public.invest(text,numeric) to authenticated;
@@ -463,14 +450,14 @@ begin
 end $$;
 grant execute on function public.admin_deposits() to authenticated;
 
--- manual credit for wrong-amount / late deposit (verify funds arrived first!)
+-- credit for wrong-amount / late deposit (verify funds arrived first!)
 create or replace function public.admin_manual_credit(p_order uuid)
 returns boolean language plpgsql security definer set search_path=public as $$
 begin
   if not public.is_admin() then raise exception 'Admin access required.'; end if;
   update public.deposit_orders set status='pending',expires_at=now()+interval '19 minutes'
    where id=p_order and status in ('expired','needs_review');
-  return public.credit_deposit(p_order,'MANUAL-'||upper(substr(md5(random()::text),1,10)));
+  return public.credit_deposit(p_order,'CRD-'||upper(substr(md5(random()::text),1,10)));
 end $$;
 grant execute on function public.admin_manual_credit(uuid) to authenticated;
 
@@ -534,50 +521,11 @@ create policy "support messages read" on public.support_messages
 drop policy if exists "settings read" on public.app_settings;
 create policy "settings read" on public.app_settings
   for select to authenticated using (true);
--- profiles: allow updating own name only is enforced in app; no update policy = safer.
--- deposit_orders: allow owner to cancel own pending order
 drop policy if exists "deposit_orders cancel own" on public.deposit_orders;
 create policy "deposit_orders cancel own" on public.deposit_orders
   for update to authenticated using (auth.uid()=user_id and status='pending')
   with check (auth.uid()=user_id and status in ('pending','expired'));
 
--- TRONVEX admin deposit addresses on tronvex.site — run once in
--- Supabase Dashboard > SQL Editor (project qufhwukquejtkcmnuumu).
--- Lets the admin save deposit addresses from Admin > Addresses on
--- the domain, and seeds the official Bybit addresses.
-create or replace function public.admin_set_setting(p_key text, p_value text)
-returns boolean language plpgsql security definer set search_path=public as $$
-begin
-  if not public.is_admin() then raise exception 'Admin access required.'; end if;
-  insert into public.app_settings(key,value) values(p_key,p_value)
-  on conflict (key) do update set value=excluded.value;
-  return true;
-end $$;
-grant execute on function public.admin_set_setting(text,text) to authenticated;
-
-insert into public.app_settings(key,value) values
-  ('deposit_address_TRC20','TLPVBmQnS6VTV7MwzLzYy7EjUKqsKob7hs'),
-  ('deposit_address_BEP20','0xe4484af8794b0fe2eccf433f7da7ac81935fc4a0'),
-  ('deposit_address_ERC20','0xe4484af8794b0fe2eccf433f7da7ac81935fc4a0')
-on conflict (key) do nothing;
-
--- ============================================================
--- ADMIN FULL FIX extras: Settings, maintenance, networks,
--- promo edit, ticket status, resets, audit — tronvex.site
--- ============================================================
-alter table public.profiles add column if not exists email text;
-alter table public.profiles add column if not exists balance numeric(18,6) not null default 0;
-alter table public.profiles add column if not exists created_at timestamptz not null default now();
-update public.profiles p set email = u.email
-from auth.users u where u.id = p.id and (p.email is null or p.email = '');
-
-insert into public.app_settings(key,value) values
-  ('maintenance','false'),
-  ('plans','[{"id":"starter","pct":4,"min":5,"max":150},{"id":"growth","pct":6,"min":150,"max":500},{"id":"pro","pct":8,"min":500,"max":1500},{"id":"elite","pct":12,"min":1500,"max":5000}]')
-on conflict (key) do nothing;
-
--- Settings save (min deposit, bonus, referral, plans, limits,
--- network on/off, maintenance, deposit addresses) — admin only.
 create or replace function public.admin_set_setting(p_key text, p_value text)
 returns boolean language plpgsql security definer set search_path=public as $$
 begin
@@ -595,7 +543,26 @@ begin
 end $$;
 grant execute on function public.admin_set_setting(text,text) to authenticated;
 
--- Promo codes list + edit
+insert into public.app_settings(key,value) values
+  ('deposit_address_TRC20','TLPVBmQnS6VTV7MwzLzYy7EjUKqsKob7hs'),
+  ('deposit_address_BEP20','0xe4484af8794b0fe2eccf433f7da7ac81935fc4a0'),
+  ('deposit_address_ERC20','0xe4484af8794b0fe2eccf433f7da7ac81935fc4a0')
+on conflict (key) do nothing;
+
+-- ============================================================
+-- ADMIN FULL FIX extras
+-- ============================================================
+alter table public.profiles add column if not exists email text;
+alter table public.profiles add column if not exists balance numeric(18,6) not null default 0;
+alter table public.profiles add column if not exists created_at timestamptz not null default now();
+update public.profiles p set email = u.email
+from auth.users u where u.id = p.id and (p.email is null or p.email = '');
+
+insert into public.app_settings(key,value) values
+  ('maintenance','false'),
+  ('plans','[{"id":"starter","pct":150,"min":5,"max":150},{"id":"growth","pct":150,"min":150,"max":500},{"id":"pro","pct":150,"min":500,"max":1500},{"id":"elite","pct":150,"min":1500,"max":5000}]')
+on conflict (key) do update set value=excluded.value where public.app_settings.key='plans';
+
 create or replace function public.admin_promos()
 returns setof public.promo_codes language plpgsql stable security definer set search_path=public as $$
 begin
@@ -623,7 +590,6 @@ begin
 end $$;
 grant execute on function public.admin_update_promo(text,boolean,numeric,int,timestamptz) to authenticated;
 
--- Support ticket status (open / answered / closed)
 create or replace function public.admin_set_ticket_status(p_ticket uuid, p_status text)
 returns boolean language plpgsql security definer set search_path=public as $$
 begin
@@ -639,7 +605,6 @@ begin
 end $$;
 grant execute on function public.admin_set_ticket_status(uuid,text) to authenticated;
 
--- Admin reply keeps ticket 'answered' (not closed)
 create or replace function public.reply_ticket(p_ticket uuid,p_body text) returns boolean
 language plpgsql security definer set search_path=public as $$
 declare t public.support_tickets;
@@ -661,7 +626,6 @@ begin
 end $$;
 grant execute on function public.reply_ticket(uuid,text) to authenticated;
 
--- Password reset requests (Admin > Resets)
 create table if not exists public.password_reset_requests (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.profiles(id),
@@ -706,7 +670,6 @@ begin
 end $$;
 grant execute on function public.admin_mark_reset(uuid,text) to authenticated;
 
--- Audit log list
 create or replace function public.admin_audit_log()
 returns setof public.admin_audit language plpgsql stable security definer set search_path=public as $$
 begin
@@ -715,7 +678,6 @@ begin
 end $$;
 grant execute on function public.admin_audit_log() to authenticated;
 
--- Deposit reject (cancel a pending/needs-review order, no credit)
 create or replace function public.admin_reject_deposit(p_order uuid)
 returns boolean language plpgsql security definer set search_path=public as $$
 declare v public.deposit_orders%rowtype;
